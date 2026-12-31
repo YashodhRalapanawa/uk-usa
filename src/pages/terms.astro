@@ -9,7 +9,7 @@ const year = getTaxYear();
 
 <Base
   title="Terms and disclaimer"
-  description="The calculator gives estimates only and is not tax advice. Read the terms for using this site."
+  description={`${SITE.name} gives estimates only and is not tax advice. Read the terms for using the calculator.`}
   prose
 >
   <h1>Terms and disclaimer</h1>
@@ -49,7 +49,7 @@ const year = getTaxYear();
 
   <h2>Not connected to HMRC</h2>
   <p>
-    This is an independent site run by {SITE.owner}. It is not connected to or approved by HMRC, GOV.UK
+    {SITE.name} is an independent site run by {SITE.owner}. It is not connected to or approved by HMRC, GOV.UK
     or any government department. Rates come from GOV.UK and contain public sector information licensed
     under the
     <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.

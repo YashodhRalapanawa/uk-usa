@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
 import { getTaxYear, type Region } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, personalAllowanceFor } from '../lib/tax';
@@ -30,7 +31,7 @@ const examples = [
 
 <Base
   title={`How we calculate your ${year.label} tax estimate`}
-  description={`The ${year.label} Income Tax and National Insurance rates behind the calculator, with worked examples, GOV.UK sources and a list of what is not covered.`}
+  description={`The ${year.label} Income Tax and National Insurance rates ${SITE.name} uses, with worked examples, GOV.UK sources and a list of what is not covered.`}
   prose
 >
   <h1>How we calculate your estimate</h1>

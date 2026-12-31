@@ -2,18 +2,18 @@
 import Base from '../layouts/Base.astro';
 import { SITE } from '../config/site';
 
-const subject = encodeURIComponent("Tax calculator: what's missing");
+const subject = encodeURIComponent(`${SITE.name}: what's missing`);
 const mailto = `mailto:${SITE.email}?subject=${subject}`;
 ---
 
 <Base
   title="About and contact"
-  description="Who runs this free tax calculator for self-employed tradespeople, and how to tell us what is missing or wrong."
+  description={`Who runs ${SITE.name}, the free tax calculator for self-employed UK tradespeople, and how to tell us what is missing or wrong.`}
   prose
 >
   <h1>About and contact</h1>
   <p>
-    This site is run by {SITE.owner}. It does one job: it helps self-employed tradespeople in the UK
+    {SITE.name} is run by {SITE.owner}. It does one job: it helps self-employed tradespeople in the UK
     work out how much money to put away for tax.
   </p>
   <p>

@@ -6,7 +6,7 @@ import { formatDate } from '../lib/money';
 
 <Base
   title="Privacy policy"
-  description="What happens to your information when you use this tax calculator. Your figures stay in your browser and are never sent to us."
+  description={`What happens to your information when you use ${SITE.name}. Your figures stay in your browser and are never sent to us.`}
   prose
 >
   <h1>Privacy policy</h1>
@@ -19,7 +19,7 @@ import { formatDate } from '../lib/money';
   <h2>Who is responsible</h2>
   <p>
     {SITE.owner}, based in {SITE.ownerCountry}, is responsible for personal information collected
-    through this site. Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+    through {SITE.name}. Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
   </p>
 
   <h2>What we collect</h2>
@@ -56,8 +56,8 @@ import { formatDate } from '../lib/money';
 
   <h2>Sharing and other countries</h2>
   <p>
-    We don't sell your information. It is handled by Cloudflare and by our email provider, which may
-    process it outside the UK. If you email us, your message is read in {SITE.ownerCountry}.
+    We don't sell your information. It is handled by Cloudflare and by our email provider, Google
+    (Gmail), which may process it outside the UK. If you email us, your message is read in {SITE.ownerCountry}.
   </p>
 
   <h2>Your rights</h2>

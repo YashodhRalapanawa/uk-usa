@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax } from '../lib/tax';
@@ -14,7 +15,7 @@ const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
 
 <Base
   title={`How much should I set aside for tax? ${year.label} calculator`}
-  description={`Free ${year.label} tax calculator for self-employed UK tradespeople. See your Income Tax, National Insurance and how much to put away each month.`}
+  description={`${SITE.name} is a free ${year.label} tax calculator for self-employed UK tradespeople. See your Income Tax, National Insurance and what to put away each month.`}
 >
   <div class="intro">
     <h1>How much should I set aside for tax?</h1>

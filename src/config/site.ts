@@ -1,17 +1,18 @@
 /**
- * Details shown across the site. Replace every value marked PLACEHOLDER
- * before launch.
+ * Details shown across the site. The web address is still a PLACEHOLDER and
+ * must be set before the site is deployed.
  */
 export const SITE = {
-  /** PLACEHOLDER */
-  name: '[Site name]',
-  /** PLACEHOLDER: the person or business responsible for the site. */
-  owner: '[Your name]',
-  /** PLACEHOLDER: the country you run the site from. */
-  ownerCountry: '[Your country]',
-  /** PLACEHOLDER */
-  email: 'hello@example.com',
-  /** PLACEHOLDER: the live address, without a slash at the end. */
+  name: 'TaxTin',
+  /** The name shown as running the site. */
+  owner: 'ORELIX',
+  /** The country the site is run from. */
+  ownerCountry: 'Sri Lanka',
+  email: 'orelix1111@gmail.com',
+  /**
+   * PLACEHOLDER: set to the live address before deploying, without a slash at
+   * the end. The sitemap, robots.txt and canonical links all use it.
+   */
   url: 'https://example.com',
   /** Date shown on the privacy and terms pages. */
   policiesUpdated: '2026-12-31',
