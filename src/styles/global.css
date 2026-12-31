@@ -1,0 +1,493 @@
+@font-face {
+  font-family: 'Barlow';
+  src: url('../fonts/barlow-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow';
+  src: url('../fonts/barlow-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  src: url('../fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --navy: #12324a;
+  --navy-light: #b9cbd9;
+  --tape: #ffcb05;
+  --mark: #c4281c;
+  --ink: #12212e;
+  --muted: #4a5b69;
+  --page: #edf2f6;
+  --line: #8496a5;
+  --heading: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --body: 'Barlow', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.125rem/1.5 var(--body);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--heading);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+}
+h2 {
+  font-size: 1.75rem;
+}
+h3 {
+  font-size: 1.3125rem;
+}
+p,
+ul,
+ol,
+dl {
+  margin: 0;
+}
+strong {
+  font-weight: 600;
+}
+
+a {
+  color: #0b5188;
+  text-underline-offset: 0.15em;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--tape);
+}
+main:focus,
+.result:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.wrap {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -5rem;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--tape);
+  color: var(--ink);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Header and footer */
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 2rem;
+  padding-block: 0.75rem;
+}
+.site-name {
+  padding-block: 0.5rem;
+  color: var(--navy);
+  font: 700 1.375rem/1.2 var(--heading);
+  text-decoration: none;
+}
+.site-header ul,
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.site-header li a,
+.site-footer li a {
+  display: block;
+  padding-block: 0.5rem;
+}
+.site-header li a {
+  color: var(--navy);
+  font-size: 1.0625rem;
+}
+.site-header a[aria-current] {
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 3px;
+}
+.site-footer {
+  margin-top: 4rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+}
+.site-footer p {
+  max-width: 65ch;
+  margin-bottom: 0.5rem;
+}
+
+/* Calculator */
+.intro {
+  padding-block: 1.5rem 1.75rem;
+}
+.intro h1 {
+  max-width: 16ch;
+  color: var(--navy);
+}
+.intro p {
+  max-width: 52ch;
+  margin-top: 0.875rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.75rem;
+  padding: 1.5rem 1.25rem;
+}
+.field label {
+  font: 700 1.375rem/1.2 var(--heading);
+}
+.hint {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.error {
+  margin-top: 0.375rem;
+  color: var(--mark);
+  font-weight: 600;
+}
+.money {
+  display: flex;
+  max-width: 20rem;
+  margin-top: 0.625rem;
+}
+.money span {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  border-radius: 0.25rem 0 0 0.25rem;
+  background: var(--navy);
+  color: #fff;
+  font-size: 1.375rem;
+}
+.money input {
+  flex: 1;
+  min-width: 0;
+  height: 3.25rem;
+  padding-inline: 0.75rem;
+  border: 2px solid var(--navy);
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: #fff;
+  color: var(--ink);
+  font: 600 1.375rem/1 var(--body);
+}
+.money input[aria-invalid] {
+  border-color: var(--mark);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.check input {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  accent-color: var(--navy);
+}
+.check label {
+  padding-block: 0.5rem;
+}
+button,
+.button {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.875rem 1.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: var(--tape);
+  color: var(--ink);
+  font: 700 1.375rem/1.2 var(--heading);
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover,
+.button:hover {
+  background: #ffdb4d;
+}
+
+/* Result */
+.result {
+  padding: 1.5rem 1.25rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: var(--navy);
+  color: #fff;
+}
+.result a {
+  color: inherit;
+}
+.result__empty {
+  margin-top: 0.5rem;
+  color: var(--navy-light);
+}
+.result__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.monthly {
+  margin-block: 1rem;
+}
+.monthly__label {
+  display: block;
+}
+.monthly__amount {
+  display: block;
+  color: var(--tape);
+  font: 700 clamp(2.25rem, 0.5rem + 8.8vw, 4.25rem) / 1.05 var(--heading);
+  white-space: nowrap;
+}
+
+/* A £100 tape measure. The red end is the part that goes to tax. */
+.tape-block {
+  margin-block: 1.25rem;
+}
+.tape {
+  --tax-share: 0%;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  height: 3.25rem;
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.125rem 0.375rem 0.375rem 0.125rem;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px 10%) 0 0 / 100% 1.375rem
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 2%) 0 0 / 100% 0.625rem
+      no-repeat,
+    var(--tape);
+}
+.tape__mark {
+  align-self: end;
+  padding: 0 0 0.25rem 0.25rem;
+  color: var(--ink);
+  font: 700 1rem/1 var(--heading);
+}
+.tape__tax {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--tax-share);
+  border-left: 2px solid #fff;
+  background: var(--mark);
+  transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.5rem;
+}
+.breakdown dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.breakdown__total {
+  border-top: 2px solid var(--navy-light);
+  font-size: 1.25rem;
+}
+.breakdown__total dt {
+  font-weight: 600;
+}
+
+.warning {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border-left: 0.5rem solid var(--tape);
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+.warning a {
+  color: #0b5188;
+}
+.warning p {
+  margin-top: 0.5rem;
+}
+.warning__figure {
+  font-weight: 600;
+}
+
+/* Below the calculator */
+.not-included,
+.faq {
+  max-width: 44rem;
+  margin-top: 3.5rem;
+}
+.not-included ul {
+  margin-block: 0.75rem;
+  padding-left: 1.25rem;
+}
+.faq h3 {
+  margin-top: 1.75rem;
+}
+.faq p {
+  margin-top: 0.375rem;
+}
+
+/* Text pages */
+.prose {
+  padding-top: 1.5rem;
+}
+.prose > * {
+  max-width: 44rem;
+}
+.prose h1 {
+  max-width: 18ch;
+  color: var(--navy);
+}
+.prose h2 {
+  margin-top: 2.5rem;
+}
+.prose h3 {
+  margin-top: 1.5rem;
+}
+.prose p,
+.prose ul,
+.prose ol {
+  margin-top: 0.75rem;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.375rem;
+}
+.prose li + li {
+  margin-top: 0.375rem;
+}
+.table-scroll {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+caption {
+  padding-bottom: 0.5rem;
+  font: 700 1.3125rem/1.2 var(--heading);
+  text-align: left;
+}
+th,
+td {
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid #c9d4dd;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  font-weight: 600;
+}
+thead th {
+  background: var(--navy);
+  color: #fff;
+}
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+thead .number {
+  white-space: normal;
+}
+
+@media (min-width: 56rem) {
+  .intro {
+    padding-block: 2.5rem;
+  }
+  .intro h1 {
+    max-width: none;
+  }
+  .calculator {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  .inputs {
+    padding: 2.25rem;
+  }
+  .result {
+    padding: 2.25rem;
+    border-radius: 0 0.75rem 0.75rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .tape,
+  .tape__tax {
+    forced-color-adjust: none;
+  }
+}

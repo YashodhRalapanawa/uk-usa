@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+import bodyFont from '../fonts/barlow-latin-400-normal.woff2?url';
+import headingFont from '../fonts/barlow-semi-condensed-latin-700-normal.woff2?url';
+import { SITE } from '../config/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Narrow column for pages that are mostly text. */
+  prose?: boolean;
+  noindex?: boolean;
+}
+
+const { title, description, prose = false, noindex = false } = Astro.props;
+const fullTitle = `${title} | ${SITE.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+
+const nav = [
+  { href: '/', label: 'Calculator' },
+  { href: '/how-we-calculate/', label: 'How we calculate' },
+  { href: '/about/', label: 'About and contact' },
+];
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="theme-color" content="#12324a" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="site-name" href="/">{SITE.name}</a>
+        <nav aria-label="Main">
+          <ul>
+            {
+              nav.map(({ href, label }) => (
+                <li>
+                  <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+                    {label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" class:list={['wrap', { prose }]}>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Estimates only, not tax advice. This site is independent and is not connected to HMRC or
+          GOV.UK.
+        </p>
+        <ul>
+          <li><a href="/privacy/">Privacy policy</a></li>
+          <li><a href="/terms/">Terms and disclaimer</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
