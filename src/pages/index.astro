@@ -1,0 +1,204 @@
+---
+import Base from '../layouts/Base.astro';
+import { getTaxYear } from '../config/tax-years';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import { calculateTax } from '../lib/tax';
+
+const year = getTaxYear();
+const { sources, cis, class4, class2 } = year;
+const example = calculateTax({ income: 38_000, expenses: 8_000, region: 'restOfUk' }, year);
+const scottishExample = calculateTax({ income: 38_000, expenses: 8_000, region: 'scotland' }, year);
+const deadline = formatDate(year.paymentDeadline);
+const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+---
+
+<Base
+  title={`How much should I set aside for tax? ${year.label} calculator`}
+  description={`Free ${year.label} tax calculator for self-employed UK tradespeople. See your Income Tax, National Insurance and how much to put away each month.`}
+>
+  <div class="intro">
+    <h1>How much should I set aside for tax?</h1>
+    <p>
+      For self-employed tradespeople in the UK. Enter your figures for the {year.label} tax year and
+      see what to put away each month.
+    </p>
+  </div>
+
+  <div class="calculator">
+    <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <div class="field">
+        <label for="income">Yearly income</label>
+        <p class="hint" id="income-hint">
+          Everything customers paid you, before expenses. If you're under CIS, use the amount before
+          deductions.
+        </p>
+        <p class="error" id="income-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="income" type="text" inputmode="decimal" aria-describedby="income-hint income-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="expenses">Yearly allowable expenses</label>
+        <p class="hint" id="expenses-hint">
+          Business costs such as materials, fuel, tools and insurance. Leave blank if none.
+          <a href={sources.expenses.url}>What counts, on GOV.UK</a>
+        </p>
+        <p class="error" id="expenses-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="expenses" type="text" inputmode="decimal" aria-describedby="expenses-hint expenses-error" />
+        </div>
+      </div>
+
+      <div class="check">
+        <input id="scotland" type="checkbox" />
+        <label for="scotland">I live in Scotland</label>
+      </div>
+
+      <button type="submit">Work out my tax</button>
+      <noscript>
+        <p class="error">
+          The calculator needs JavaScript, which is switched off in your browser. You can still work
+          out your tax by hand with the rates on the <a href="/how-we-calculate/">How we calculate</a>
+          page.
+        </p>
+      </noscript>
+      <p class="hint">Your figures stay in your browser. We never see or save them.</p>
+    </form>
+
+    <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
+      <h2 id="result-heading">Your {year.label} estimate</h2>
+      <p id="result-empty" class="result__empty">
+        Fill in your income and expenses to see what to set aside.
+      </p>
+
+      <div id="result-figures" hidden>
+        <p class="monthly">
+          <span class="monthly__label">Set aside each month for {year.label}</span>
+          <strong id="out-monthly" class="monthly__amount"></strong>
+        </p>
+        <p id="out-note" hidden></p>
+
+        <div id="tape-block" class="tape-block">
+          <div id="tape" class="tape" aria-hidden="true">
+            {tapeMarks.map((mark) => <span class="tape__mark">{mark}</span>)}
+            <span class="tape__tax"></span>
+          </div>
+          <p id="tape-text"></p>
+        </div>
+
+        <dl class="breakdown">
+          <div>
+            <dt><span id="out-profit-label">Profit</span> for {year.label}</dt>
+            <dd id="out-profit"></dd>
+          </div>
+          <div>
+            <dt>Income Tax for {year.label}</dt>
+            <dd id="out-income-tax"></dd>
+          </div>
+          <div>
+            <dt>National Insurance for {year.label}</dt>
+            <dd id="out-ni"></dd>
+          </div>
+          <div class="breakdown__total">
+            <dt>Total for {year.label}</dt>
+            <dd id="out-total"></dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="warning">
+        <h3>Your first bill can be much higher</h3>
+        <p>
+          With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a
+          payment on account: half as much again towards the next year. Another half is due by 31
+          July. The monthly amount above does not cover this.
+        </p>
+        <p id="first-bill" class="warning__figure" hidden></p>
+        <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
+      </div>
+
+      <div class="warning">
+        <h3>Do contractors take CIS from your pay?</h3>
+        <p>
+          Then you have already paid some of this tax. This estimate does not take off Construction
+          Industry Scheme deductions ({cis.registeredPercent}%, or {cis.unregisteredPercent}% if
+          you're not registered), so you may need to set aside less than it shows.
+        </p>
+        <p><a href={sources.cis.url}>CIS for subcontractors, on GOV.UK</a></p>
+      </div>
+
+      <p class="result__status" id="result-status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="not-included" aria-labelledby="not-included-heading">
+    <h2 id="not-included-heading">What this estimate leaves out</h2>
+    <ul>
+      <li>Wages from a PAYE job</li>
+      <li>Student loan repayments</li>
+      <li>VAT</li>
+      <li>Payments on account</li>
+      <li>CIS deductions</li>
+    </ul>
+    <p>
+      If any of these apply to you, your real bill will be different.
+      <a href="/how-we-calculate/#not-covered">See everything that is not covered</a>.
+    </p>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Common questions</h2>
+
+    <h3>How much tax will I pay on £30,000 profit?</h3>
+    <p>
+      For {year.label}, about {formatMoney(example.total)} in England, Wales or Northern Ireland:
+      {formatMoney(example.incomeTax)} Income Tax and {formatMoney(example.nationalInsurance)} National
+      Insurance. That is {formatMoney(example.monthly)} a month. In Scotland the total is
+      {formatMoney(scottishExample.total)}, because Income Tax bands are different there.
+    </p>
+
+    <h3>I started part-way through the year. What should I put away?</h3>
+    <p>
+      The monthly amount is the yearly total split over 12 months. If you have fewer months than that
+      before you need to pay, divide the total by the months you have left. The {year.label} tax year
+      ends on {formatDate(year.endDate)}.
+    </p>
+
+    <h3>When do I have to pay?</h3>
+    <p>
+      Tax for {year.label} is due by {deadline}. You may also need to make payments on account by 31
+      January and 31 July. You usually don't have to if your last bill was less than
+      {formatPounds(year.paymentsOnAccountMinimumBill)}, or if more than 80% of your tax was already
+      taken outside Self Assessment. <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>.
+    </p>
+
+    <h3>My expenses are less than {formatPounds(year.tradingAllowance)}. Is there anything I can claim?</h3>
+    <p>
+      You may be able to use the {formatPounds(year.tradingAllowance)} trading allowance instead of
+      claiming expenses, but you can't use both. The calculator does not apply it for you. If your
+      income is over {formatPounds(year.tradingAllowance)}, enter
+      {formatPounds(year.tradingAllowance)} as your expenses to see the difference.
+      <a href={sources.tradingAllowance.url}>Check if you can use it, on GOV.UK</a>.
+    </p>
+
+    <h3>Do I pay National Insurance if I'm self-employed?</h3>
+    <p>
+      You pay Class 4 National Insurance on profit over {formatPounds(class4.lowerProfitsLimit)}. You
+      no longer have to pay Class 2. If your profit is under
+      {formatPounds(class2.smallProfitsThreshold)}, you can choose to pay Class 2 at
+      {formatMoney(class2.voluntaryWeeklyRate)} a week to protect your National Insurance record.
+      <a href={sources.nationalInsurance.url}>See the GOV.UK rates</a>.
+    </p>
+
+    <h3>Do you keep the figures I type in?</h3>
+    <p>
+      No. The sums are done in your browser. Your figures are not sent to us or saved, and they
+      disappear when you close the page.
+    </p>
+  </section>
+</Base>
+
+<script src="../scripts/calculator.ts"></script>
