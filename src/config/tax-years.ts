@@ -1,0 +1,168 @@
+/**
+ * Every tax rate and threshold the site uses lives in this file.
+ *
+ * To add a new tax year (for example 2027/28):
+ *   1. Look up each figure on the GOV.UK pages listed in `sources`.
+ *   2. Copy the 2026-27 entry below, change its key to '2027-28' and update
+ *      every value, including `lastChecked` and `paymentDeadline`.
+ *   3. Add worked examples for the new year in tests/.
+ *   4. Change CURRENT_TAX_YEAR when the site should switch over.
+ * The calculator, page text and rate tables all read from here.
+ */
+
+export type Region = 'restOfUk' | 'scotland';
+
+export interface TaxBand {
+  name: string;
+  /** Whole-number percentage, e.g. 20 for 20%. */
+  ratePercent: number;
+  /**
+   * Top of the band in pounds of income AFTER the Personal Allowance.
+   * null means there is no upper limit.
+   */
+  upTo: number | null;
+}
+
+export interface Source {
+  title: string;
+  url: string;
+}
+
+export interface TaxYear {
+  /** How the year is shown to visitors, e.g. 2026/27. */
+  label: string;
+  startDate: string;
+  endDate: string;
+  /** Self Assessment payment deadline for this tax year. */
+  paymentDeadline: string;
+  /** The day the figures were last compared with GOV.UK. */
+  lastChecked: string;
+  personalAllowance: number;
+  /** The allowance falls by £1 for every £2 of income above this. */
+  personalAllowanceIncomeLimit: number;
+  incomeTaxBands: Record<Region, TaxBand[]>;
+  class4: {
+    lowerProfitsLimit: number;
+    upperProfitsLimit: number;
+    mainRatePercent: number;
+    upperRatePercent: number;
+  };
+  /** Not charged: only used to explain voluntary contributions. */
+  class2: {
+    smallProfitsThreshold: number;
+    voluntaryWeeklyRate: number;
+  };
+  tradingAllowance: number;
+  /** Payments on account are not needed when the last bill was below this. */
+  paymentsOnAccountMinimumBill: number;
+  cis: {
+    registeredPercent: number;
+    unregisteredPercent: number;
+  };
+  sources: Record<
+    | 'incomeTax'
+    | 'incomeTaxBands'
+    | 'scotland'
+    | 'nationalInsurance'
+    | 'nationalInsuranceBands'
+    | 'paymentsOnAccount'
+    | 'cis'
+    | 'tradingAllowance'
+    | 'expenses'
+    | 'statePensionAge',
+    Source
+  >;
+}
+
+export const TAX_YEARS = {
+  '2026-27': {
+    label: '2026/27',
+    startDate: '2026-04-06',
+    endDate: '2027-04-05',
+    paymentDeadline: '2028-01-31',
+    lastChecked: '2026-12-31',
+    personalAllowance: 12_570,
+    personalAllowanceIncomeLimit: 100_000,
+    incomeTaxBands: {
+      restOfUk: [
+        { name: 'Basic rate', ratePercent: 20, upTo: 37_700 },
+        { name: 'Higher rate', ratePercent: 40, upTo: 125_140 },
+        { name: 'Additional rate', ratePercent: 45, upTo: null },
+      ],
+      scotland: [
+        { name: 'Starter rate', ratePercent: 19, upTo: 3_967 },
+        { name: 'Basic rate', ratePercent: 20, upTo: 16_956 },
+        { name: 'Intermediate rate', ratePercent: 21, upTo: 31_092 },
+        { name: 'Higher rate', ratePercent: 42, upTo: 62_430 },
+        { name: 'Advanced rate', ratePercent: 45, upTo: 125_140 },
+        { name: 'Top rate', ratePercent: 48, upTo: null },
+      ],
+    },
+    class4: {
+      lowerProfitsLimit: 12_570,
+      upperProfitsLimit: 50_270,
+      mainRatePercent: 6,
+      upperRatePercent: 2,
+    },
+    class2: {
+      smallProfitsThreshold: 7_105,
+      voluntaryWeeklyRate: 3.65,
+    },
+    tradingAllowance: 1_000,
+    paymentsOnAccountMinimumBill: 1_000,
+    cis: {
+      registeredPercent: 20,
+      unregisteredPercent: 30,
+    },
+    sources: {
+      incomeTax: {
+        title: 'Income Tax rates and Personal Allowances',
+        url: 'https://www.gov.uk/income-tax-rates',
+      },
+      incomeTaxBands: {
+        title: 'Income Tax rates and allowances for current and previous tax years',
+        url: 'https://www.gov.uk/government/publications/rates-and-allowances-income-tax/income-tax-rates-and-allowances-current-and-past',
+      },
+      scotland: {
+        title: 'Income Tax in Scotland',
+        url: 'https://www.gov.uk/scottish-income-tax',
+      },
+      nationalInsurance: {
+        title: 'Self-employed National Insurance rates',
+        url: 'https://www.gov.uk/self-employed-national-insurance-rates',
+      },
+      nationalInsuranceBands: {
+        title: 'Rates and allowances: National Insurance contributions',
+        url: 'https://www.gov.uk/government/publications/rates-and-allowances-national-insurance-contributions/rates-and-allowances-national-insurance-contributions',
+      },
+      paymentsOnAccount: {
+        title: 'Understand your Self Assessment tax bill: payments on account',
+        url: 'https://www.gov.uk/understand-self-assessment-bill/payments-on-account',
+      },
+      cis: {
+        title: 'What you must do as a CIS subcontractor',
+        url: 'https://www.gov.uk/what-you-must-do-as-a-cis-subcontractor',
+      },
+      tradingAllowance: {
+        title: 'Tax-free allowances on property and trading income',
+        url: 'https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income',
+      },
+      expenses: {
+        title: "Expenses if you're self-employed",
+        url: 'https://www.gov.uk/expenses-if-youre-self-employed',
+      },
+      statePensionAge: {
+        title: 'National Insurance and tax after State Pension age',
+        url: 'https://www.gov.uk/tax-national-insurance-after-state-pension-age',
+      },
+    },
+  },
+} satisfies Record<string, TaxYear>;
+
+export type TaxYearId = keyof typeof TAX_YEARS;
+
+export const CURRENT_TAX_YEAR: TaxYearId = '2026-27';
+
+export function getTaxYear(id: TaxYearId = CURRENT_TAX_YEAR): TaxYear {
+  return TAX_YEARS[id];
+}
