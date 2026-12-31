@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+import { formatDate } from '../lib/money';
+---
+
+<Base
+  title="Privacy policy"
+  description="What happens to your information when you use this tax calculator. Your figures stay in your browser and are never sent to us."
+  prose
+>
+  <h1>Privacy policy</h1>
+  <p>Last updated {formatDate(SITE.policiesUpdated)}.</p>
+  <p>
+    <strong>The figures you type into the calculator stay in your browser.</strong> They are not sent
+    to us, saved or shared.
+  </p>
+
+  <h2>Who is responsible</h2>
+  <p>
+    {SITE.owner}, based in {SITE.ownerCountry}, is responsible for personal information collected
+    through this site. Contact: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+
+  <h2>What we collect</h2>
+  <h3>When you visit</h3>
+  <p>
+    The site is hosted by Cloudflare. Like any web host, it handles technical information such as your
+    IP address and browser type to deliver pages and protect the site from attacks. Our legal basis is
+    our legitimate interest in running a secure website.
+    <a href="https://www.cloudflare.com/privacypolicy/">Read Cloudflare's privacy policy</a>.
+  </p>
+
+  <h3>When you email us</h3>
+  <p>
+    We receive your email address and whatever you write. We use it to reply and to improve the
+    calculator. Our legal basis is our legitimate interest in answering messages. We delete emails
+    within 12 months of our last reply, and we don't add you to a mailing list.
+  </p>
+
+  <h2>Cookies and analytics</h2>
+  {
+    SITE.analyticsEnabled ? (
+      <p>
+        We use Cloudflare Web Analytics to count visits and see which pages are used and how fast they
+        load. It does not use cookies or local storage, and we can't use it to identify you. It never
+        receives your calculator figures.
+      </p>
+    ) : (
+      <p>
+        We don't set cookies, and we don't use analytics or advertising trackers. If that changes, we
+        will update this page first.
+      </p>
+    )
+  }
+
+  <h2>Sharing and other countries</h2>
+  <p>
+    We don't sell your information. It is handled by Cloudflare and by our email provider, which may
+    process it outside the UK. If you email us, your message is read in {SITE.ownerCountry}.
+  </p>
+
+  <h2>Your rights</h2>
+  <p>
+    Under UK data protection law you can ask for a copy of your information, ask us to correct or
+    delete it, ask us to limit how we use it, or object to us using it. Email
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we will reply within one month.
+  </p>
+  <p>
+    If you're unhappy with how we handle your information, you can
+    <a href="https://ico.org.uk/make-a-complaint/">complain to the Information Commissioner's Office</a>.
+  </p>
+</Base>

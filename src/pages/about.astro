@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+
+const subject = encodeURIComponent("Tax calculator: what's missing");
+const mailto = `mailto:${SITE.email}?subject=${subject}`;
+---
+
+<Base
+  title="About and contact"
+  description="Who runs this free tax calculator for self-employed tradespeople, and how to tell us what is missing or wrong."
+  prose
+>
+  <h1>About and contact</h1>
+  <p>
+    This site is run by {SITE.owner}. It does one job: it helps self-employed tradespeople in the UK
+    work out how much money to put away for tax.
+  </p>
+  <p>
+    It is free and there is nothing to sign up for. The rates come from GOV.UK, and you can check them
+    on the <a href="/how-we-calculate/">How we calculate</a> page.
+  </p>
+  <p>
+    We are not accountants or tax advisers and we are not part of HMRC. For help with your own tax,
+    speak to an accountant or contact HMRC.
+  </p>
+
+  <h2>Tell me what's missing</h2>
+  <p>Is something wrong, confusing or not covered? Send an email. It helps to say:</p>
+  <ul>
+    <li>what trade you're in</li>
+    <li>what you were trying to work out</li>
+    <li>what the calculator didn't do</li>
+  </ul>
+  <p>Please don't send your National Insurance number, tax reference or bank details.</p>
+  <p><a class="button" href={mailto}>Email what's missing</a></p>
+  <p>Or write to {SITE.email} from any email app.</p>
+</Base>

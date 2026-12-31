@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+import { getTaxYear } from '../config/tax-years';
+import { formatDate } from '../lib/money';
+
+const year = getTaxYear();
+---
+
+<Base
+  title="Terms and disclaimer"
+  description="The calculator gives estimates only and is not tax advice. Read the terms for using this site."
+  prose
+>
+  <h1>Terms and disclaimer</h1>
+  <p>Last updated {formatDate(SITE.policiesUpdated)}.</p>
+
+  <h2>Estimates only, not tax advice</h2>
+  <p>
+    The calculator gives a rough estimate for the {year.label} tax year from the figures you enter. It
+    is not tax, financial or legal advice, and it is not a bill from HMRC. Your real bill may be higher
+    or lower.
+  </p>
+  <p>
+    The estimate leaves out several things, including payments on account and CIS deductions.
+    <a href="/how-we-calculate/#not-covered">Read the full list</a> before you rely on it. For advice
+    about your own situation, speak to a qualified accountant or contact HMRC.
+  </p>
+
+  <h2>Accuracy</h2>
+  <p>
+    We checked the rates against GOV.UK on {formatDate(year.lastChecked)}. Tax rules can change, and we
+    can make mistakes. If GOV.UK says something different, follow GOV.UK.
+  </p>
+
+  <h2>Our responsibility to you</h2>
+  <p>
+    The site is free and provided as it is. As far as the law allows, we are not responsible for losses
+    that come from relying on an estimate, including tax you did not expect, interest or penalties.
+    Nothing in these terms limits any responsibility that cannot be limited by law, or your legal
+    rights as a consumer.
+  </p>
+
+  <h2>Using the site</h2>
+  <p>
+    You can use the calculator for yourself or your business. Please don't try to damage the site or
+    stop other people using it. We link to other websites, such as GOV.UK, but we don't control them.
+  </p>
+
+  <h2>Not connected to HMRC</h2>
+  <p>
+    This is an independent site run by {SITE.owner}. It is not connected to or approved by HMRC, GOV.UK
+    or any government department. Rates come from GOV.UK and contain public sector information licensed
+    under the
+    <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.
+  </p>
+
+  <h2>Changes and contact</h2>
+  <p>
+    We may update these terms, and the date at the top will show when. Questions? Email
+    <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+  </p>
+</Base>

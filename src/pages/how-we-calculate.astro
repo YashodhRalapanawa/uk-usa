@@ -1,0 +1,184 @@
+---
+import Base from '../layouts/Base.astro';
+import { getTaxYear, type Region } from '../config/tax-years';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import { calculateTax, personalAllowanceFor } from '../lib/tax';
+
+const year = getTaxYear();
+const { sources, class4, class2, personalAllowance, personalAllowanceIncomeLimit } = year;
+// Income at which the Personal Allowance reaches zero.
+const allowanceGoneAt = personalAllowanceIncomeLimit + personalAllowance * 2;
+
+const regions: { id: Region; title: string }[] = [
+  { id: 'restOfUk', title: 'England, Wales and Northern Ireland' },
+  { id: 'scotland', title: 'Scotland' },
+];
+
+const examples = [
+  { profit: 20_000, region: 'restOfUk' },
+  { profit: 30_000, region: 'restOfUk' },
+  { profit: 30_000, region: 'scotland' },
+  { profit: 60_000, region: 'restOfUk' },
+  { profit: 60_000, region: 'scotland' },
+  { profit: 110_000, region: 'restOfUk' },
+  { profit: 110_000, region: 'scotland' },
+].map(({ profit, region }) => ({
+  region: region === 'scotland' ? 'Scotland' : 'Rest of UK',
+  ...calculateTax({ income: profit, expenses: 0, region: region as Region }, year),
+}));
+---
+
+<Base
+  title={`How we calculate your ${year.label} tax estimate`}
+  description={`The ${year.label} Income Tax and National Insurance rates behind the calculator, with worked examples, GOV.UK sources and a list of what is not covered.`}
+  prose
+>
+  <h1>How we calculate your estimate</h1>
+  <p>
+    The calculator uses rates for the <strong>{year.label} tax year</strong>, which runs from
+    {formatDate(year.startDate)} to {formatDate(year.endDate)}. We last checked them against GOV.UK
+    on <strong><time datetime={year.lastChecked}>{formatDate(year.lastChecked)}</time></strong>.
+  </p>
+
+  <h2>The steps</h2>
+  <ol>
+    <li>We take your allowable expenses off your income to get your profit.</li>
+    <li>We take off your tax-free Personal Allowance and work out Income Tax on the rest.</li>
+    <li>We work out Class 4 National Insurance on your profit.</li>
+    <li>We add the two together and divide by 12, rounding up to the next penny.</li>
+  </ol>
+  <p>If your expenses are higher than your income, you made a loss and the estimate is zero.</p>
+
+  <h2>Personal Allowance</h2>
+  <p>
+    You pay no Income Tax on the first {formatPounds(personalAllowance)}. If your income is over
+    {formatPounds(personalAllowanceIncomeLimit)}, the allowance falls by £1 for every £2 above that.
+    It reaches zero at {formatPounds(allowanceGoneAt)}. We treat your profit as your only income.
+  </p>
+
+  <h2>Income Tax rates for {year.label}</h2>
+  <p>These bands apply to your profit after the Personal Allowance has been taken off.</p>
+  {
+    regions.map(({ id, title }) => (
+      <div class="table-scroll" tabindex="0" role="region" aria-label={`Income Tax bands, ${title}`}>
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Band</th>
+              <th scope="col">Profit after allowance</th>
+              <th scope="col" class="number">Rate</th>
+            </tr>
+          </thead>
+          <tbody>
+            {year.incomeTaxBands[id].map((band, index, bands) => {
+              const from = index === 0 ? 0 : bands[index - 1].upTo!;
+              return (
+                <tr>
+                  <th scope="row">{band.name}</th>
+                  <td>
+                    {band.upTo === null
+                      ? `Over ${formatPounds(from)}`
+                      : from === 0
+                        ? `Up to ${formatPounds(band.upTo)}`
+                        : `${formatPounds(from + 1)} to ${formatPounds(band.upTo)}`}
+                  </td>
+                  <td class="number">{band.ratePercent}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    ))
+  }
+
+  <h2>National Insurance rates for {year.label}</h2>
+  <p>These are the same across the UK and apply to your whole profit.</p>
+  <ul>
+    <li>Nothing on profit up to {formatPounds(class4.lowerProfitsLimit)}</li>
+    <li>
+      {class4.mainRatePercent}% on profit from {formatPounds(class4.lowerProfitsLimit)} to
+      {formatPounds(class4.upperProfitsLimit)}
+    </li>
+    <li>{class4.upperRatePercent}% on profit over {formatPounds(class4.upperProfitsLimit)}</li>
+  </ul>
+  <p>
+    You don't have to pay Class 2 National Insurance, so it is not in the estimate. If your profit is
+    under {formatPounds(class2.smallProfitsThreshold)}, you can choose to pay it to protect your
+    National Insurance record.
+  </p>
+
+  <h2>Worked examples for {year.label}</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Worked examples">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" class="number">Profit</th>
+          <th scope="col">Where you live</th>
+          <th scope="col" class="number">Income Tax</th>
+          <th scope="col" class="number">National Insurance</th>
+          <th scope="col" class="number">Total</th>
+          <th scope="col" class="number">Each month</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          examples.map((row) => (
+            <tr>
+              <th scope="row" class="number">{formatPounds(row.profit)}</th>
+              <td>{row.region}</td>
+              <td class="number">{formatMoney(row.incomeTax)}</td>
+              <td class="number">{formatMoney(row.nationalInsurance)}</td>
+              <td class="number">{formatMoney(row.total)}</td>
+              <td class="number">{formatMoney(row.monthly)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p>
+    For £110,000, the Personal Allowance falls to
+    {formatPounds(personalAllowanceFor(110_000, year))}, so more of the profit is taxed.
+  </p>
+
+  <h2 id="not-covered">What is not covered</h2>
+  <p>The estimate assumes self-employed profit is your only income. It does not include:</p>
+  <ul>
+    <li>
+      <strong>Payments on account.</strong> A first bill can include half of next year's tax as well.
+      <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>
+    </li>
+    <li>
+      <strong>CIS deductions.</strong> Money contractors have already taken counts towards your tax,
+      so you may owe less. <a href={sources.cis.url}>Read about CIS on GOV.UK</a>
+    </li>
+    <li>Wages from a PAYE job</li>
+    <li>Student loan repayments</li>
+    <li>VAT</li>
+    <li>
+      The {formatPounds(year.tradingAllowance)} trading allowance, which some people can use instead
+      of expenses. <a href={sources.tradingAllowance.url}>Check on GOV.UK</a>
+    </li>
+    <li>Rent, savings interest, dividends, pensions and other income</li>
+    <li>Pension payments, Marriage Allowance, Blind Person's Allowance and other tax reliefs</li>
+    <li>Losses brought forward from earlier years</li>
+    <li>
+      Different National Insurance rules, such as after State Pension age.
+      <a href={sources.statePensionAge.url}>Check on GOV.UK</a>
+    </li>
+    <li>Limited companies, which pay Corporation Tax instead</li>
+  </ul>
+
+  <h2>GOV.UK sources</h2>
+  <ul>
+    {
+      Object.values(sources).map(({ title, url }) => (
+        <li>
+          <a href={url}>{title}</a>
+        </li>
+      ))
+    }
+  </ul>
+</Base>
