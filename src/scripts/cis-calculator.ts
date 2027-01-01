@@ -1,5 +1,5 @@
 import { SITE } from '../config/site';
-import { getTaxYear } from '../config/tax-years';
+import { isPastYear, type TaxYear } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import type { PdfBlock } from '../lib/pdf';
 import { calculateCis, estimateCisDeduction, type CisResult } from '../lib/tax';
@@ -9,10 +9,10 @@ import {
   setText,
   setUpCalculator,
   setUpPdfDownload,
+  setUpTaxYears,
   showIncomeRules,
 } from './form';
 
-const year = getTaxYear();
 const form = byId<HTMLFormElement>('calculator');
 const income = byId<HTMLInputElement>('income');
 const expenses = byId<HTMLInputElement>('expenses');
@@ -23,7 +23,7 @@ const scotland = byId<HTMLInputElement>('scotland');
 let summary: PdfBlock[] | null = null;
 
 /** What to tell someone who still owes money about payments on account. */
-function describeFirstBill({ balance, paymentsOnAccount }: CisResult) {
+function describeFirstBill({ balance, paymentsOnAccount }: CisResult, year: TaxYear) {
   const firstDate = formatDate(year.paymentDeadline);
   const secondDate = formatDate(year.secondPaymentOnAccountDeadline);
   const minimum = formatPounds(year.paymentsOnAccountMinimumBill);
@@ -46,8 +46,23 @@ function describeFirstBill({ balance, paymentsOnAccount }: CisResult) {
   };
 }
 
+function describeRefund(year: TaxYear): string {
+  const send = isPastYear(year)
+    ? `Send your ${year.label} Self Assessment tax return by ${formatDate(year.paymentDeadline)}`
+    : `Send a Self Assessment tax return after the tax year ends on ${formatDate(year.endDate)}`;
+  return `${send}, and include your CIS deductions. HMRC works out the final amount and pays back anything you're due.`;
+}
+
+const chosenYear = setUpTaxYears(form, (year) => {
+  const isPast = isPastYear(year);
+  byId('year-not-over').hidden = isPast;
+  byId('past-year').hidden = !isPast;
+  setText('refund-steps', describeRefund(year));
+});
+
 function update(): string | null {
   summary = null;
+  const year = chosenYear();
   const incomeValue = readField(income, 'Enter your yearly income, or 0 if you had none');
   const expensesValue = readField(expenses);
   const deductedValue = readField(deducted, 'Enter your CIS deductions, or 0 if you had none');
@@ -83,7 +98,7 @@ function update(): string | null {
 
   byId('next-refund').hidden = outcome !== 'refund';
   byId('next-owed').hidden = outcome !== 'owed';
-  const firstBill = describeFirstBill(result);
+  const firstBill = describeFirstBill(result, year);
   const isHigher = result.paymentsOnAccount.status === 'apply';
   byId('next-owed').classList.toggle('warning--strong', isHigher);
   setText('first-bill-heading', firstBill.heading);
@@ -138,13 +153,18 @@ function update(): string | null {
     summary.push({
       type: 'note',
       title: 'How to get your money back',
-      text: `Send a Self Assessment tax return after the tax year ends on ${formatDate(year.endDate)}, and include your CIS deductions. HMRC works out the final amount and pays back anything you're due. This PDF is not a claim.`,
+      text: `${describeRefund(year)} This PDF is not a claim.`,
     });
   }
   summary.push(
-    ...showIncomeRules(incomeValue),
+    ...showIncomeRules(incomeValue, year),
     { type: 'heading', text: 'What this estimate leaves out' },
-    { type: 'text', text: 'PAYE wages, student loans, VAT and other income.' },
+    {
+      type: 'text',
+      text: isPastYear(year)
+        ? `PAYE wages, student loans, VAT, other income, and payments on account already made for ${year.label}.`
+        : 'PAYE wages, student loans, VAT and other income.',
+    },
   );
 
   if (outcome === 'even') return `${label}.`;
@@ -152,15 +172,18 @@ function update(): string | null {
   return `${label} ${amount} for ${year.label}.${warning}`;
 }
 
-setUpCalculator({ form, yearLabel: year.label, update });
-setUpPdfDownload(
-  () =>
+setUpCalculator({ form, yearLabel: () => chosenYear().label, update });
+setUpPdfDownload(() => {
+  const { label } = chosenYear();
+  return (
     summary && {
-      title: `Your ${year.label} CIS estimate`,
-      fileName: `${SITE.name}-cis-estimate-${year.label.replace('/', '-')}.pdf`.toLowerCase(),
+      title: `Your ${label} CIS estimate`,
+      fileName: `${SITE.name}-cis-estimate-${label.replace('/', '-')}.pdf`.toLowerCase(),
+      yearLabel: label,
       blocks: summary,
-    },
-);
+    }
+  );
+});
 
 // "Help me estimate it" fills in the deductions field.
 const cisPay = byId<HTMLInputElement>('cis-pay');

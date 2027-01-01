@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import TaxYearNote from '../components/TaxYearNote.astro';
+import TaxYearChoice from '../components/TaxYearChoice.astro';
+import YearText from '../components/YearText.astro';
 import IncomeRules from '../components/IncomeRules.astro';
 import { LATE_PENALTIES } from '../config/late-penalties';
 import { SITE } from '../config/site';
@@ -9,6 +10,7 @@ import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax } from '../lib/tax';
 
 const year = getTaxYear();
+const pastYear = getTaxYear('2025-26');
 const { sources, cis, class4, class2 } = year;
 const example = calculateTax({ income: 38_000, expenses: 8_000, region: 'restOfUk' }, year);
 const scottishExample = calculateTax({ income: 38_000, expenses: 8_000, region: 'scotland' }, year);
@@ -30,20 +32,20 @@ const rows = [
 
 <Base
   title={`How much should I set aside for tax? ${year.label} calculator`}
-  description={`${SITE.name} is a free ${year.label} tax calculator for self-employed UK tradespeople. See your Income Tax, National Insurance and what to put away each month.`}
+  description={`${SITE.name} is a free tax calculator for self-employed UK tradespeople, for ${pastYear.label} and ${year.label}. See your tax and what to put away.`}
 >
   <div class="intro">
     <h1>How much should I set aside for tax?</h1>
     <p>
-      For self-employed tradespeople in the UK. Enter your figures for the {year.label} tax year and
-      see what to put away each month.
+      For self-employed tradespeople in the UK. See what to put away each month for {year.label}, or
+      what you owe on your {pastYear.label} tax return.
     </p>
   </div>
 
-  <TaxYearNote comparesTax />
-
   <div class="calculator">
     <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <TaxYearChoice />
+
       <div class="field">
         <label for="income">Yearly income</label>
         <p class="hint" id="income-hint">
@@ -87,17 +89,21 @@ const rows = [
     </form>
 
     <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
-      <h2 id="result-heading">Your {year.label} estimate</h2>
+      <h2 id="result-heading">Your <YearText field="label" /> estimate</h2>
       <p id="result-empty" class="result__empty">
-        Fill in your income and expenses to see what to set aside.
+        Fill in your income and expenses to see your tax.
       </p>
 
       <div id="result-figures" hidden>
         <p class="monthly">
-          <span class="monthly__label">Set aside each month for {year.label}</span>
+          <span id="out-main-label" class="monthly__label">Set aside each month for {year.label}</span>
           <strong id="out-monthly" class="monthly__amount"></strong>
         </p>
         <p id="out-note" hidden></p>
+        <p id="past-year" hidden>
+          Due by <YearText field="paymentDeadline" />. Take off any payments on account you have already made
+          for <YearText field="label" />. <a href="/late-penalty-calculator/">See what being late may cost</a>.
+        </p>
 
         <div id="tape-block" class="tape-block">
           <div id="tape" class="tape" aria-hidden="true">
@@ -119,7 +125,7 @@ const rows = [
           }
         </fieldset>
         <table id="keep-table" class="keep" data-period="year">
-          <caption>What you keep in {year.label}</caption>
+          <caption>What you keep in <YearText field="label" /></caption>
           <thead>
             <tr>
               <td></td>
@@ -147,7 +153,7 @@ const rows = [
         <p>
           With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a
           payment on account: half as much again towards the next year. Another half is due by 31
-          July. The monthly amount above does not cover this.
+          July. <span id="monthly-warning">The monthly amount above does not cover this.</span>
         </p>
         <p id="first-bill" class="warning__figure" hidden></p>
         <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
@@ -158,7 +164,7 @@ const rows = [
         <p>
           Then you have already paid some of this tax. This estimate does not take off Construction
           Industry Scheme deductions ({cis.registeredPercent}%, or {cis.unregisteredPercent}% if
-          you're not registered), so you may need to set aside less than it shows.
+          you're not registered), so you may owe less than it shows.
         </p>
         <p><a href="/cis-calculator/">Use the CIS calculator</a></p>
         <p><a href={sources.cis.url}>CIS for subcontractors, on GOV.UK</a></p>
@@ -221,7 +227,8 @@ const rows = [
 
     <h3>When do I have to pay?</h3>
     <p>
-      Tax for {year.label} is due by {deadline}. You may also need to make payments on account by 31
+      Tax for {pastYear.label} is due by {formatDate(pastYear.paymentDeadline)}, and tax for {year.label} by
+      {deadline}. You may also need to make payments on account by 31
       January and 31 July. You usually don't have to if your last bill was less than
       {formatPounds(year.paymentsOnAccountMinimumBill)}, or if more than 80% of your tax was already
       taken outside Self Assessment. <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>, or
@@ -240,7 +247,7 @@ const rows = [
     <h3>Do I pay National Insurance if I'm self-employed?</h3>
     <p>
       You pay Class 4 National Insurance on profit over {formatPounds(class4.lowerProfitsLimit)}. You
-      no longer have to pay Class 2. If your profit is under
+      no longer have to pay Class 2. For {year.label}, if your profit is under
       {formatPounds(class2.smallProfitsThreshold)}, you can choose to pay Class 2 at
       {formatMoney(class2.voluntaryWeeklyRate)} a week to protect your National Insurance record.
       <a href={sources.nationalInsurance.url}>See the GOV.UK rates</a>.

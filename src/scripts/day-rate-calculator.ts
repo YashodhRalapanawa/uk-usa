@@ -167,7 +167,7 @@ function update(): string | null {
     ...(tax.total === 0
       ? []
       : ([{ type: 'note', title: 'Keep the tax separate', text: setAside }] satisfies PdfBlock[])),
-    ...showIncomeRules(result.income),
+    ...showIncomeRules(result.income, year),
   ];
 
   return `${label}, ${main}, for ${year.label}.`;
@@ -188,12 +188,13 @@ modes.forEach((radio) => {
   });
 });
 
-setUpCalculator({ form, yearLabel: year.label, update });
+setUpCalculator({ form, yearLabel: () => year.label, update });
 setUpPdfDownload(
   () =>
     summary && {
       title: `Your ${year.label} day rate`,
       fileName: `${SITE.name}-day-rate-${year.label.replace('/', '-')}.pdf`.toLowerCase(),
+      yearLabel: year.label,
       blocks: summary,
     },
 );

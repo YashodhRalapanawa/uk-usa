@@ -1,0 +1,34 @@
+---
+// Lets people choose the tax year. setUpTaxYears() in scripts/form.ts reads it.
+// A link to #tax-year-2025-26 opens the page with that year chosen.
+import { CURRENT_TAX_YEAR, getTaxYear, isPastYear, taxYearIds } from '../config/tax-years';
+import { formatDate } from '../lib/money';
+import { yearText } from '../lib/year-text';
+---
+
+<fieldset class="choices year-choice">
+  <legend>Which tax year?</legend>
+  {
+    taxYearIds.map((id) => {
+      const year = getTaxYear(id);
+      return (
+        <label>
+          <input
+            type="radio"
+            name="tax-year"
+            id={`tax-year-${id}`}
+            value={id}
+            checked={id === CURRENT_TAX_YEAR}
+          />
+          <span>
+            <strong>{year.label}</strong>
+            {isPastYear(year)
+              ? ` for the tax return due ${formatDate(year.paymentDeadline)}`
+              : ' to plan for tax you will pay later'}
+            <span class="hint">{yearText.dates(year)}</span>
+          </span>
+        </label>
+      );
+    })
+  }
+</fieldset>

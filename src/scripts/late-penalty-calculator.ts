@@ -175,7 +175,7 @@ form.querySelectorAll('input[type="radio"]').forEach((radio) => {
 // Browsers can restore the answers when someone comes back to the page.
 showFields();
 
-setUpCalculator({ form, yearLabel: rules.label, update });
+setUpCalculator({ form, yearLabel: () => rules.label, update });
 setUpPdfDownload(
   () =>
     summary && {

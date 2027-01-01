@@ -1,15 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
-import TaxYearNote from '../components/TaxYearNote.astro';
+import TaxYearChoice from '../components/TaxYearChoice.astro';
+import YearText from '../components/YearText.astro';
 import IncomeRules from '../components/IncomeRules.astro';
 import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
-import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import { formatMoney, formatPounds } from '../lib/money';
 import { calculateCis } from '../lib/tax';
 
 const year = getTaxYear();
+const pastYear = getTaxYear('2025-26');
 const { sources, cis } = year;
-const taxYearEnds = formatDate(year.endDate);
 
 const refund = calculateCis(
   { income: 36_000, expenses: 6_000, deducted: 6_400, region: 'restOfUk' },
@@ -18,24 +19,23 @@ const refund = calculateCis(
 ---
 
 <Base
-  title={`CIS tax calculator ${year.label}: refund or bill?`}
-  description={`Free ${year.label} CIS calculator from ${SITE.name}. See if you may get a tax refund or still owe HMRC after Construction Industry Scheme deductions.`}
+  title={`CIS refund calculator ${pastYear.label} and ${year.label}`}
+  description={`Free CIS calculator from ${SITE.name} for ${pastYear.label} and ${year.label}. See if you may get a tax refund or still owe HMRC after Construction Industry Scheme deductions.`}
 >
   <div class="intro">
     <h1>Will I get a CIS refund?</h1>
     <p>
       For self-employed subcontractors. Compare the CIS contractors took from your pay with your tax
-      for {year.label}, and see whether you may get money back or still owe.
+      for {pastYear.label} or {year.label}, and see whether you may get money back or still owe.
     </p>
   </div>
 
-  <TaxYearNote comparesTax />
-
   <div class="calculator">
     <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <TaxYearChoice />
       <p>
-        Use figures for the whole tax year, {formatDate(year.startDate)} to {taxYearEnds}. If it isn't
-        over yet, enter your best guess for the full year in every box.
+        Use figures for the whole tax year, <YearText field="dates" />.
+        <span id="year-not-over">If it isn't over yet, enter your best guess for the full year in every box.</span>
       </p>
       <div class="field">
         <label for="income">Yearly income before CIS</label>
@@ -63,7 +63,7 @@ const refund = calculateCis(
       </div>
 
       <div class="field">
-        <label for="deducted">Total CIS deducted this year</label>
+        <label for="deducted">Total CIS deducted in the tax year</label>
         <p class="hint" id="deducted-hint">
           Add up the deductions on the statements your contractors gave you.
         </p>
@@ -121,7 +121,7 @@ const refund = calculateCis(
     </form>
 
     <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
-      <h2 id="result-heading">Your {year.label} CIS estimate</h2>
+      <h2 id="result-heading">Your <YearText field="label" /> CIS estimate</h2>
       <p id="result-empty" class="result__empty">
         Fill in your figures to see if you may get a refund.
       </p>
@@ -143,25 +143,30 @@ const refund = calculateCis(
           <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
         </div>
 
+        <p id="past-year" class="result__detail" hidden>
+          This leaves out payments on account you have already made for <YearText field="label" />. They lower what you owe, or add
+          to your refund. <a href="/late-penalty-calculator/">See what being late may cost</a>.
+        </p>
+
         <dl class="breakdown">
           <div>
-            <dt><span id="out-profit-label">Profit</span> for {year.label}</dt>
+            <dt><span id="out-profit-label">Profit</span> for <YearText field="label" /></dt>
             <dd id="out-profit"></dd>
           </div>
           <div>
-            <dt>Income Tax for {year.label}</dt>
+            <dt>Income Tax for <YearText field="label" /></dt>
             <dd id="out-income-tax"></dd>
           </div>
           <div>
-            <dt>National Insurance for {year.label}</dt>
+            <dt>National Insurance for <YearText field="label" /></dt>
             <dd id="out-ni"></dd>
           </div>
           <div class="breakdown__total">
-            <dt>Total tax for {year.label}</dt>
+            <dt>Total tax for <YearText field="label" /></dt>
             <dd id="out-total"></dd>
           </div>
           <div>
-            <dt>CIS already taken for {year.label}</dt>
+            <dt>CIS already taken for <YearText field="label" /></dt>
             <dd id="out-deducted"></dd>
           </div>
         </dl>
@@ -169,10 +174,7 @@ const refund = calculateCis(
 
         <div id="next-refund" class="warning" hidden>
           <h3>How to get your money back</h3>
-          <p>
-            Send a Self Assessment tax return after the tax year ends on {taxYearEnds}, and include your
-            CIS deductions. HMRC works out the final amount and pays back anything you're due.
-          </p>
+          <p id="refund-steps"></p>
           <p><a href={sources.cisClaimBack.url}>Claim back deductions, on GOV.UK</a></p>
         </div>
       </div>

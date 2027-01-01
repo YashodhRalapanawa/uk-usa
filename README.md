@@ -39,7 +39,9 @@ stays correct.
 
 ## Add a new tax year
 
-Follow the steps at the top of `src/config/tax-years.ts`. Move the deadlines in
+Follow the steps at the top of `src/config/tax-years.ts`. Links to
+`#tax-year-2025-26` on a few pages open the tax calculator with that year
+chosen, so update them when you remove a year. Move the deadlines in
 `src/config/tax-dates.ts` on each year, after 31 January.
 
 Don't just copy `src/config/late-penalties.ts` for a later return. Some people

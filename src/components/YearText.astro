@@ -1,0 +1,12 @@
+---
+// Text that changes with the tax year people choose.
+import { getTaxYear } from '../config/tax-years';
+import { yearText, type YearField } from '../lib/year-text';
+
+interface Props {
+  field: YearField;
+}
+const { field } = Astro.props;
+---
+
+<span data-year-text={field}>{yearText[field](getTaxYear())}</span>

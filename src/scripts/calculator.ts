@@ -1,6 +1,6 @@
 import { SITE } from '../config/site';
-import { getTaxYear } from '../config/tax-years';
-import { formatMoney, formatPounds } from '../lib/money';
+import { isPastYear } from '../config/tax-years';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, perPeriod, type Period } from '../lib/tax';
 import type { PdfBlock } from '../lib/pdf';
 import {
@@ -9,10 +9,11 @@ import {
   setText,
   setUpCalculator,
   setUpPdfDownload,
+  setUpTaxYears,
   showIncomeRules,
 } from './form';
 
-const year = getTaxYear();
+const form = byId<HTMLFormElement>('calculator');
 const income = byId<HTMLInputElement>('income');
 const expenses = byId<HTMLInputElement>('expenses');
 const scotland = byId<HTMLInputElement>('scotland');
@@ -21,8 +22,17 @@ const periods: Period[] = ['year', 'month', 'week'];
 /** The result on the page, ready to save. null when there isn't one. */
 let summary: PdfBlock[] | null = null;
 
+// Once the year is over people need the whole bill, not an amount to save.
+const chosenYear = setUpTaxYears(form, (year) => {
+  const isPast = isPastYear(year);
+  setText('out-main-label', isPast ? `Your tax for ${year.label}` : `Set aside each month for ${year.label}`);
+  byId('monthly-warning').hidden = isPast;
+});
+
 function update(): string | null {
   summary = null;
+  const year = chosenYear();
+  const isPast = isPastYear(year);
   const incomeValue = readField(income, 'Enter your yearly income, or 0 if you had none');
   const expensesValue = readField(expenses);
   if (incomeValue === null || expensesValue === null) return null;
@@ -30,8 +40,11 @@ function update(): string | null {
   const region = scotland.checked ? 'scotland' : 'restOfUk';
   const result = calculateTax({ income: incomeValue, expenses: expensesValue, region }, year);
   const isLoss = result.profit < 0;
+  byId('past-year').hidden = !isPast || result.total === 0;
 
-  setText('out-monthly', formatMoney(result.monthly));
+  const main = formatMoney(isPast ? result.total : result.monthly);
+  const mainLabel = byId('out-main-label').textContent ?? '';
+  setText('out-monthly', main);
 
   setText('out-profit-label', isLoss ? 'Loss' : 'Profit');
   byId('row-keep').hidden = isLoss;
@@ -86,9 +99,14 @@ function update(): string | null {
   summary = [
     {
       type: 'summary',
-      label: `Set aside each month for ${year.label}`,
-      amount: formatMoney(result.monthly),
-      note: result.total === 0 ? (note.textContent ?? '') : pageText('tape-text'),
+      label: mainLabel,
+      amount: main,
+      note:
+        result.total === 0
+          ? (note.textContent ?? '')
+          : isPast
+            ? `Due by ${formatDate(year.paymentDeadline)}, less any payments on account already made.`
+            : pageText('tape-text'),
       entered: [
         ['Yearly income', formatMoney(incomeValue)],
         ['Yearly allowable expenses', formatMoney(expensesValue)],
@@ -112,27 +130,32 @@ function update(): string | null {
           text: "With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a payment on account: half as much again towards the next year. Another half is due by 31 July.",
           strong: true,
         },
-    ...showIncomeRules(incomeValue),
+    ...showIncomeRules(incomeValue, year),
     { type: 'heading', text: 'What this estimate leaves out' },
     {
       type: 'text',
-      text: `PAYE wages, student loans, VAT, payments on account and CIS deductions. If contractors take CIS from your pay, use the CIS calculator at ${SITE.url}/cis-calculator/`,
+      text: `PAYE wages, student loans, VAT, payments on account and CIS. For CIS, use ${SITE.url}/cis-calculator/`,
     },
   ];
 
-  return `set aside ${formatMoney(result.monthly)} a month for ${year.label}.`;
+  return isPast
+    ? `${mainLabel}, ${main}.`
+    : `set aside ${formatMoney(result.monthly)} a month for ${year.label}.`;
 }
 
-setUpCalculator({ form: byId<HTMLFormElement>('calculator'), yearLabel: year.label, update });
+setUpCalculator({ form, yearLabel: () => chosenYear().label, update });
 
-setUpPdfDownload(
-  () =>
+setUpPdfDownload(() => {
+  const { label } = chosenYear();
+  return (
     summary && {
-      title: `Your ${year.label} tax estimate`,
-      fileName: `${SITE.name}-tax-estimate-${year.label.replace('/', '-')}.pdf`.toLowerCase(),
+      title: `Your ${label} tax estimate`,
+      fileName: `${SITE.name}-tax-estimate-${label.replace('/', '-')}.pdf`.toLowerCase(),
+      yearLabel: label,
       blocks: summary,
-    },
-);
+    }
+  );
+});
 
 // On small screens the table shows one of these at a time.
 const table = byId('keep-table');

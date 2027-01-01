@@ -2,13 +2,21 @@
 import Base from '../layouts/Base.astro';
 import { LATE_PENALTIES } from '../config/late-penalties';
 import { SITE } from '../config/site';
-import { getTaxYear, type Region } from '../config/tax-years';
+import { getTaxYear, taxYearIds, type Region } from '../config/tax-years';
 import { addDays } from '../lib/dates';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, personalAllowanceFor } from '../lib/tax';
 
 const year = getTaxYear();
-const { sources, class4, class2, personalAllowance, personalAllowanceIncomeLimit } = year;
+const years = taxYearIds.map((id) => getTaxYear(id));
+const pastYear = years[1]!;
+const { sources, personalAllowance, personalAllowanceIncomeLimit } = year;
+// Every source once, including the pages for earlier years.
+const allSources = [
+  ...new Map(
+    years.flatMap((item) => Object.values(item.sources)).map((source) => [source.url, source]),
+  ).values(),
+];
 // Income at which the Personal Allowance reaches zero.
 const allowanceGoneAt = personalAllowanceIncomeLimit + personalAllowance * 2;
 
@@ -17,7 +25,7 @@ const regions: { id: Region; title: string }[] = [
   { id: 'scotland', title: 'Scotland' },
 ];
 
-const examples = [
+const examplesFor = (exampleYear: typeof year) => [
   { profit: 20_000, region: 'restOfUk' },
   { profit: 30_000, region: 'restOfUk' },
   { profit: 30_000, region: 'scotland' },
@@ -27,19 +35,20 @@ const examples = [
   { profit: 110_000, region: 'scotland' },
 ].map(({ profit, region }) => ({
   region: region === 'scotland' ? 'Scotland' : 'Rest of UK',
-  ...calculateTax({ income: profit, expenses: 0, region: region as Region }, year),
+  ...calculateTax({ income: profit, expenses: 0, region: region as Region }, exampleYear),
 }));
 ---
 
 <Base
-  title={`How we calculate your ${year.label} tax estimate`}
-  description={`The ${year.label} Income Tax and National Insurance rates ${SITE.name} uses, with worked examples, GOV.UK sources and a list of what is not covered.`}
+  title={`How we calculate your ${pastYear.label} or ${year.label} tax`}
+  description={`The ${pastYear.label} and ${year.label} Income Tax and National Insurance rates ${SITE.name} uses, with worked examples, GOV.UK sources and a list of what is not covered.`}
   prose
 >
   <h1>How we calculate your estimate</h1>
   <p>
-    The calculator uses rates for the <strong>{year.label} tax year</strong>, which runs from
-    {formatDate(year.startDate)} to {formatDate(year.endDate)}. We last checked them against GOV.UK
+    You can choose the <strong>{pastYear.label} tax year</strong>, {formatDate(pastYear.startDate)} to
+    {formatDate(pastYear.endDate)}, or <strong>{year.label}</strong>, {formatDate(year.startDate)} to
+    {formatDate(year.endDate)}. The day rate calculator always uses {year.label}. We last checked them against GOV.UK
     on <strong><time datetime={year.lastChecked}>{formatDate(year.lastChecked)}</time></strong>.
   </p>
 
@@ -48,7 +57,10 @@ const examples = [
     <li>We take your allowable expenses off your income to get your profit.</li>
     <li>We take off your tax-free Personal Allowance and work out Income Tax on the rest.</li>
     <li>We work out Class 4 National Insurance on your profit.</li>
-    <li>We add the two together and divide by 12, rounding up to the next penny.</li>
+    <li>
+      We add the two together. For {year.label} we divide by 12, rounding up to the next penny, to show what
+      to put away each month.
+    </li>
   </ol>
   <p>If your expenses are higher than your income, you made a loss and the estimate is zero.</p>
 
@@ -56,61 +68,72 @@ const examples = [
   <p>
     You pay no Income Tax on the first {formatPounds(personalAllowance)}. If your income is over
     {formatPounds(personalAllowanceIncomeLimit)}, the allowance falls by £1 for every £2 above that.
-    It reaches zero at {formatPounds(allowanceGoneAt)}. We treat your profit as your only income.
+    It reaches zero at {formatPounds(allowanceGoneAt)}. This is the same for both years. We treat your profit as your only income.
   </p>
 
-  <h2>Income Tax rates for {year.label}</h2>
-  <p>These bands apply to your profit after the Personal Allowance has been taken off.</p>
   {
-    regions.map(({ id, title }) => (
-      <div class="table-scroll" tabindex="0" role="region" aria-label={`Income Tax bands, ${title}`}>
-        <table>
-          <caption>{title}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Band</th>
-              <th scope="col">Profit after allowance</th>
-              <th scope="col" class="number">Rate</th>
-            </tr>
-          </thead>
-          <tbody>
-            {year.incomeTaxBands[id].map((band, index, bands) => {
-              const from = index === 0 ? 0 : bands[index - 1].upTo!;
-              return (
+    years.map(({ label, incomeTaxBands, class4, class2 }) => (
+      <>
+        <h2>Rates for {label}</h2>
+        <h3>Income Tax</h3>
+        <p>These bands apply to your profit after the Personal Allowance has been taken off.</p>
+        {regions.map(({ id, title }) => (
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label={`Income Tax bands for ${label}, ${title}`}
+          >
+            <table>
+              <caption>{title}</caption>
+              <thead>
                 <tr>
-                  <th scope="row">{band.name}</th>
-                  <td>
-                    {band.upTo === null
-                      ? `Over ${formatPounds(from)}`
-                      : from === 0
-                        ? `Up to ${formatPounds(band.upTo)}`
-                        : `${formatPounds(from + 1)} to ${formatPounds(band.upTo)}`}
-                  </td>
-                  <td class="number">{band.ratePercent}%</td>
+                  <th scope="col">Band</th>
+                  <th scope="col">Profit after allowance</th>
+                  <th scope="col" class="number">Rate</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {incomeTaxBands[id].map((band, index, bands) => {
+                  const from = index === 0 ? 0 : bands[index - 1]!.upTo!;
+                  return (
+                    <tr>
+                      <th scope="row">{band.name}</th>
+                      <td>
+                        {band.upTo === null
+                          ? `Over ${formatPounds(from)}`
+                          : from === 0
+                            ? `Up to ${formatPounds(band.upTo)}`
+                            : `${formatPounds(from + 1)} to ${formatPounds(band.upTo)}`}
+                      </td>
+                      <td class="number">{band.ratePercent}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        <h3>National Insurance</h3>
+        <p>These are the same across the UK and apply to your whole profit.</p>
+        <ul>
+          <li>Nothing on profit up to {formatPounds(class4.lowerProfitsLimit)}</li>
+          <li>
+            {class4.mainRatePercent}% on profit from {formatPounds(class4.lowerProfitsLimit)} to
+            {` ${formatPounds(class4.upperProfitsLimit)}`}
+          </li>
+          <li>
+            {class4.upperRatePercent}% on profit over {formatPounds(class4.upperProfitsLimit)}
+          </li>
+        </ul>
+        <p>
+          You don't have to pay Class 2 National Insurance, so it is not in the estimate. If your profit is
+          under {formatPounds(class2.smallProfitsThreshold)}, you can choose to pay it to protect your
+          National Insurance record.
+        </p>
+      </>
     ))
   }
-
-  <h2>National Insurance rates for {year.label}</h2>
-  <p>These are the same across the UK and apply to your whole profit.</p>
-  <ul>
-    <li>Nothing on profit up to {formatPounds(class4.lowerProfitsLimit)}</li>
-    <li>
-      {class4.mainRatePercent}% on profit from {formatPounds(class4.lowerProfitsLimit)} to
-      {formatPounds(class4.upperProfitsLimit)}
-    </li>
-    <li>{class4.upperRatePercent}% on profit over {formatPounds(class4.upperProfitsLimit)}</li>
-  </ul>
-  <p>
-    You don't have to pay Class 2 National Insurance, so it is not in the estimate. If your profit is
-    under {formatPounds(class2.smallProfitsThreshold)}, you can choose to pay it to protect your
-    National Insurance record.
-  </p>
 
   <h2>CIS deductions</h2>
   <p>
@@ -148,35 +171,43 @@ const examples = [
     matched it on {formatDate(LATE_PENALTIES.lastChecked)}.
   </p>
 
-  <h2>Worked examples for {year.label}</h2>
-  <div class="table-scroll" tabindex="0" role="region" aria-label="Worked examples">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col" class="number">Profit</th>
-          <th scope="col">Where you live</th>
-          <th scope="col" class="number">Income Tax</th>
-          <th scope="col" class="number">National Insurance</th>
-          <th scope="col" class="number">Total</th>
-          <th scope="col" class="number">Each month</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          examples.map((row) => (
+  <h2>Worked examples</h2>
+  {
+    years.map((exampleYear) => (
+      <div
+        class="table-scroll"
+        tabindex="0"
+        role="region"
+        aria-label={`Worked examples for ${exampleYear.label}`}
+      >
+        <table>
+          <caption>{exampleYear.label}</caption>
+          <thead>
             <tr>
-              <th scope="row" class="number">{formatPounds(row.profit)}</th>
-              <td>{row.region}</td>
-              <td class="number">{formatMoney(row.incomeTax)}</td>
-              <td class="number">{formatMoney(row.nationalInsurance)}</td>
-              <td class="number">{formatMoney(row.total)}</td>
-              <td class="number">{formatMoney(row.monthly)}</td>
+              <th scope="col" class="number">Profit</th>
+              <th scope="col">Where you live</th>
+              <th scope="col" class="number">Income Tax</th>
+              <th scope="col" class="number">National Insurance</th>
+              <th scope="col" class="number">Total</th>
+              <th scope="col" class="number">Each month</th>
             </tr>
-          ))
-        }
-      </tbody>
-    </table>
-  </div>
+          </thead>
+          <tbody>
+            {examplesFor(exampleYear).map((row) => (
+              <tr>
+                <th scope="row" class="number">{formatPounds(row.profit)}</th>
+                <td>{row.region}</td>
+                <td class="number">{formatMoney(row.incomeTax)}</td>
+                <td class="number">{formatMoney(row.nationalInsurance)}</td>
+                <td class="number">{formatMoney(row.total)}</td>
+                <td class="number">{formatMoney(row.monthly)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))
+  }
   <p>
     For £110,000, the Personal Allowance falls to
     {formatPounds(personalAllowanceFor(110_000, year))}, so more of the profit is taxed.
@@ -213,7 +244,7 @@ const examples = [
   <h2>GOV.UK sources</h2>
   <ul>
     {
-      Object.values(sources).map(({ title, url }) => (
+      allSources.map(({ title, url }) => (
         <li>
           <a href={url}>{title}</a>
         </li>

@@ -1,7 +1,8 @@
 import { SITE } from '../config/site';
-import { getTaxYear } from '../config/tax-years';
+import { getTaxYear, type TaxYear, type TaxYearId } from '../config/tax-years';
 import { formatPounds, MAX_AMOUNT, parseMoney } from '../lib/money';
 import { createPdf, type PdfBlock } from '../lib/pdf';
+import { yearText, type YearField } from '../lib/year-text';
 
 // Shared by the calculators. Everything runs in the visitor's browser. Nothing
 // they type is sent, saved or added to the page address.
@@ -70,8 +71,7 @@ export function showError(input: HTMLInputElement, error: string) {
  * Shows the VAT and Making Tax Digital notes that apply at this yearly income,
  * and returns them for the PDF.
  */
-export function showIncomeRules(income: number): PdfBlock[] {
-  const year = getTaxYear();
+export function showIncomeRules(income: number, year: TaxYear): PdfBlock[] {
   const rules = [
     { id: 'rule-vat', applies: income > year.vatRegistrationThreshold },
     { id: 'rule-mtd', applies: income > year.makingTaxDigital.incomeThreshold },
@@ -88,10 +88,38 @@ export function showIncomeRules(income: number): PdfBlock[] {
   return shown;
 }
 
+/**
+ * Connects the tax year choice, and returns a function that gives the chosen
+ * year. Call it before setUpCalculator, so the year is ready for the sums.
+ */
+export function setUpTaxYears(form: HTMLFormElement, onChange: (year: TaxYear) => void) {
+  const radios = [...form.querySelectorAll<HTMLInputElement>('input[name="tax-year"]')];
+  const chosen = () => getTaxYear(radios.find((radio) => radio.checked)!.value as TaxYearId);
+  const show = () => {
+    const year = chosen();
+    document.querySelectorAll<HTMLElement>('[data-year-text]').forEach((element) => {
+      element.textContent = yearText[element.dataset.yearText as YearField](year);
+    });
+    onChange(year);
+  };
+  const chooseFromLink = () => {
+    const linked = radios.find((radio) => `#${radio.id}` === location.hash);
+    if (!linked) return;
+    linked.checked = true;
+    linked.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  radios.forEach((radio) => radio.addEventListener('input', show));
+  // Browsers can restore the choice when someone comes back to the page.
+  show();
+  chooseFromLink();
+  window.addEventListener('hashchange', chooseFromLink);
+  return chosen;
+}
+
 interface CalculatorOptions {
   form: HTMLFormElement;
   /** Shown in messages, e.g. 2026/27. */
-  yearLabel: string;
+  yearLabel: () => string;
   /** Fills in the result and returns a summary to read out, or null if invalid. */
   update: () => string | null;
 }
@@ -108,7 +136,7 @@ export function setUpCalculator({ form, yearLabel, update }: CalculatorOptions) 
     byId('result-empty').hidden = summary !== null;
     byId('result-figures').hidden = summary === null;
     if (summary === null) {
-      setText('result-empty', `Check your answers to see your ${yearLabel} estimate.`);
+      setText('result-empty', `Check your answers to see your ${yearLabel()} estimate.`);
     }
     return summary;
   };
@@ -145,8 +173,8 @@ export function setUpCalculator({ form, yearLabel, update }: CalculatorOptions) 
 interface PdfSummary {
   title: string;
   fileName: string;
-  /** The tax year, if it isn't the one the site uses. */
-  yearLabel?: string;
+  /** The tax year, e.g. 2026/27. */
+  yearLabel: string;
   blocks: PdfBlock[];
 }
 
@@ -159,7 +187,7 @@ export function setUpPdfDownload(getSummary: () => PdfSummary | null) {
     const pdf = createPdf({
       brand: SITE.name,
       title: summary.title,
-      details: [`Tax year ${summary.yearLabel ?? getTaxYear().label}`, `Made on ${today}`],
+      details: [`Tax year ${summary.yearLabel}`, `Made on ${today}`],
       blocks: summary.blocks,
       footer: `${SITE.name} gives estimates only, not tax advice. It is independent and is not connected to HMRC or GOV.UK. Check your figures before you rely on them.`,
       link: SITE.url,
