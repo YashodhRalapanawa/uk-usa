@@ -1,0 +1,215 @@
+---
+import Base from '../layouts/Base.astro';
+import IncomeRules from '../components/IncomeRules.astro';
+import { SITE } from '../config/site';
+import { getTaxYear } from '../config/tax-years';
+import { findDayRate } from '../lib/day-rate';
+import { formatMoney, formatPounds } from '../lib/money';
+
+const year = getTaxYear();
+const { sources } = year;
+const example = findDayRate(
+  2_500,
+  { daysPerWeek: 5, weeksOff: 6, costs: 6_000, region: 'restOfUk' },
+  year,
+);
+---
+
+<Base
+  title={`Day rate calculator ${year.label}: what to charge`}
+  description={`Free ${year.label} day rate calculator from ${SITE.name} for self-employed UK tradespeople. See what to charge a day, or what you keep after tax and costs.`}
+>
+  <div class="intro">
+    <h1>What day rate should I charge?</h1>
+    <p>
+      For self-employed tradespeople. Work out a day rate that covers your costs, your tax and your time
+      off, or see what your rate really leaves you with.
+    </p>
+  </div>
+
+  <div class="calculator">
+    <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <fieldset class="choices">
+        <legend>What do you want to work out?</legend>
+        <label>
+          <input type="radio" name="mode" value="charge" checked />
+          What I should charge
+        </label>
+        <label>
+          <input type="radio" name="mode" value="keep" />
+          What I keep from my day rate
+        </label>
+      </fieldset>
+
+      <div class="field" id="target-field">
+        <label for="target">What you want to keep each month</label>
+        <p class="hint" id="target-hint">The money left for you after tax and business costs.</p>
+        <p class="error" id="target-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="target" type="text" inputmode="decimal" aria-describedby="target-hint target-error" />
+        </div>
+      </div>
+
+      <div class="field" id="rate-field" hidden>
+        <label for="rate">Your day rate</label>
+        <p class="hint" id="rate-hint">For your labour only, without materials or VAT.</p>
+        <p class="error" id="rate-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="rate" type="text" inputmode="decimal" aria-describedby="rate-hint rate-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="days">Paid days you work each week</label>
+        <p class="hint" id="days-hint">Leave out days spent on quotes and paperwork.</p>
+        <p class="error" id="days-error" hidden></p>
+        <div class="money number-input">
+          <input id="days" type="text" inputmode="decimal" value="5" aria-describedby="days-hint days-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="weeks-off">Weeks without paid work each year</label>
+        <p class="hint" id="weeks-off-hint">
+          Holidays, bank holidays, sick days and quiet weeks. We start with 6, so change it to fit you.
+        </p>
+        <p class="error" id="weeks-off-error" hidden></p>
+        <div class="money number-input">
+          <input id="weeks-off" type="text" inputmode="decimal" value="6" aria-describedby="weeks-off-hint weeks-off-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="costs">Yearly business costs</label>
+        <p class="hint" id="costs-hint">
+          Van, fuel, tools, insurance and phone. Leave out materials you charge to customers.
+          <a href={sources.expenses.url}>What counts, on GOV.UK</a>
+        </p>
+        <p class="error" id="costs-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="costs" type="text" inputmode="decimal" aria-describedby="costs-hint costs-error" />
+        </div>
+      </div>
+
+      <div class="check">
+        <input id="scotland" type="checkbox" />
+        <label for="scotland">I live in Scotland</label>
+      </div>
+
+      <button type="submit">Work out my day rate</button>
+      <noscript>
+        <p class="error">
+          The calculator needs JavaScript, which is switched off in your browser. You can still work it
+          out by hand with the rates on the <a href="/how-we-calculate/">How we calculate</a> page.
+        </p>
+      </noscript>
+      <p class="hint">Your figures stay in your browser. We never see or save them.</p>
+    </form>
+
+    <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
+      <h2 id="result-heading">Your {year.label} day rate</h2>
+      <p id="result-empty" class="result__empty">Fill in your figures to see your day rate.</p>
+
+      <div id="result-figures" hidden>
+        <p class="monthly">
+          <span id="out-label" class="monthly__label"></span>
+          <strong id="out-main" class="monthly__amount"></strong>
+        </p>
+        <p id="out-detail" class="result__detail"></p>
+
+        <dl class="breakdown">
+          <div>
+            <dt>Income from <span id="out-days"></span> in {year.label}</dt>
+            <dd id="out-income"></dd>
+          </div>
+          <div>
+            <dt>Business costs</dt>
+            <dd id="out-costs"></dd>
+          </div>
+          <div>
+            <dt>Income Tax for {year.label}</dt>
+            <dd id="out-income-tax"></dd>
+          </div>
+          <div>
+            <dt>National Insurance for {year.label}</dt>
+            <dd id="out-ni"></dd>
+          </div>
+          <div class="breakdown__total">
+            <dt><span id="out-keep-label">You keep</span> in {year.label}</dt>
+            <dd id="out-keep"></dd>
+          </div>
+        </dl>
+
+        <table class="keep compare">
+          <caption>If you charged more or less</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day rate</th>
+              <th scope="col" data-period>You keep each month</th>
+            </tr>
+          </thead>
+          <tbody id="compare-rows"></tbody>
+        </table>
+
+        <button type="button" id="download-pdf" class="button-secondary">Download PDF</button>
+
+        <div class="warning" id="tax-reminder">
+          <h3>Keep the tax separate</h3>
+          <p id="out-set-aside"></p>
+          <p><a href="/">See your full tax breakdown</a></p>
+        </div>
+      </div>
+
+      <IncomeRules />
+
+      <p class="result__status" id="result-status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Common questions about day rates</h2>
+
+    <h3>What should I charge to keep {formatPounds(2_500)} a month?</h3>
+    <p>
+      About {formatPounds(example.dayRate)} a day in {year.label}, if you live in England, Wales or
+      Northern Ireland, work 5 paid days a week, have 6 weeks without paid work and spend
+      {formatPounds(6_000)} a year on your business. That is {formatMoney(example.income)} a year before
+      costs and tax.
+    </p>
+
+    <h3>Why is my day rate so much more than I keep?</h3>
+    <p>
+      Your day rate has to pay for your costs, your tax, and every day you don't work. Nobody pays you
+      for holidays, sick days or quiet weeks when you're self-employed.
+    </p>
+
+    <h3>Should I include materials?</h3>
+    <p>
+      No. Keep them separate from your day rate and add them to the customer's bill. If you buy materials
+      and don't charge them on, include them in your business costs.
+    </p>
+
+    <h3>Does this include a pension or savings?</h3>
+    <p>
+      No. Add what you want to save to the amount you want to keep each month. Some pension payments can
+      lower your tax, and this calculator does not include that.
+    </p>
+
+    <h3>What if contractors take CIS from my pay?</h3>
+    <p>
+      You keep the same amount over the year, but some of your tax is taken early. Use the
+      <a href="/cis-calculator/">CIS calculator</a> to see if you may get some back.
+    </p>
+
+    <h3>Is this what other people charge?</h3>
+    <p>
+      No. It shows what you need, not what customers in your area will pay. Compare it with local prices
+      for your trade before you quote.
+    </p>
+  </section>
+</Base>
+
+<script src="../scripts/day-rate-calculator.ts"></script>

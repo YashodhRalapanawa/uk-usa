@@ -429,6 +429,66 @@ button:hover,
   }
 }
 
+/* Day rate calculator */
+.number-input {
+  max-width: 8rem;
+}
+.number-input input {
+  border-radius: 0.25rem;
+}
+.result__detail {
+  margin-bottom: 1rem;
+}
+.compare th[scope='row'],
+.compare td {
+  text-align: left;
+}
+.compare .is-current > * {
+  color: var(--tape);
+  font-weight: 600;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tax dates */
+.next-date {
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 1.25rem;
+  background: var(--navy);
+  color: #fff;
+}
+.next-date strong {
+  display: block;
+  color: var(--tape);
+  font: 700 clamp(1.75rem, 1.3rem + 2vw, 2.5rem) / 1.1 var(--heading);
+}
+.prose .dates {
+  padding: 0;
+  list-style: none;
+}
+.prose .dates li {
+  margin: 0;
+  padding-block: 1.125rem;
+  border-bottom: 1px solid var(--line);
+}
+.dates time {
+  color: var(--navy);
+  font-weight: 600;
+}
+.prose .dates h3 {
+  margin-top: 0.125rem;
+}
+.prose .dates p {
+  margin-top: 0.25rem;
+}
+
 /* CIS calculator */
 .estimate {
   margin-top: 0.75rem;
@@ -459,6 +519,7 @@ button:hover,
   padding: 0 0 0.25rem;
   font: 700 1.1875rem/1.2 var(--heading);
 }
+.inputs > .choices label,
 .estimate .field .choices label,
 .estimate .choices label {
   display: flex;
@@ -516,11 +577,13 @@ button:hover,
 
 /* Below the calculator */
 .not-included,
+.tools,
 .faq {
   max-width: 44rem;
   margin-top: 3.5rem;
 }
-.not-included ul {
+.not-included ul,
+.tools ul {
   margin-block: 0.75rem;
   padding-left: 1.25rem;
 }
