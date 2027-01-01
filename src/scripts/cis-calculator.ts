@@ -3,7 +3,14 @@ import { getTaxYear } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import type { PdfBlock } from '../lib/pdf';
 import { calculateCis, estimateCisDeduction, type CisResult } from '../lib/tax';
-import { byId, readField, setText, setUpCalculator, setUpPdfDownload } from './form';
+import {
+  byId,
+  readField,
+  setText,
+  setUpCalculator,
+  setUpPdfDownload,
+  showIncomeRules,
+} from './form';
 
 const year = getTaxYear();
 const form = byId<HTMLFormElement>('calculator');
@@ -132,6 +139,7 @@ function update(): string | null {
     );
   }
   summary.push(
+    ...showIncomeRules(incomeValue),
     { type: 'heading', text: 'What this estimate leaves out' },
     { type: 'text', text: 'PAYE wages, student loans, VAT and other income.' },
   );

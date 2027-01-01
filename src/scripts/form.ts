@@ -1,4 +1,5 @@
 import { SITE } from '../config/site';
+import { getTaxYear } from '../config/tax-years';
 import { formatPounds, MAX_AMOUNT, parseMoney } from '../lib/money';
 import { createPdf, type PdfBlock } from '../lib/pdf';
 
@@ -18,29 +19,73 @@ export function setText(id: string, text: string) {
 const messages = {
   negative: 'Enter 0 or more, without a minus sign',
   invalid: 'Enter an amount in pounds using numbers only, like 45,000 or 45000.50',
-  tooLarge: `Enter ${formatPounds(MAX_AMOUNT)} or less`,
+  tooLarge: (max: number) => `Enter ${formatPounds(max)} or less`,
 };
 
 /**
  * Reads a money field and shows or clears its error. A blank field counts as 0
  * unless there is an emptyMessage.
  */
-export function readField(input: HTMLInputElement, emptyMessage?: string): number | null {
+export function readField(
+  input: HTMLInputElement,
+  emptyMessage?: string,
+  max = MAX_AMOUNT,
+): number | null {
   const parsed = parseMoney(input.value);
   let error = '';
   let value: number | null = null;
 
-  if (parsed.ok) value = parsed.value;
+  if (parsed.ok && parsed.value <= max) value = parsed.value;
+  else if (parsed.ok || parsed.reason === 'tooLarge') error = messages.tooLarge(max);
   else if (parsed.reason !== 'empty') error = messages[parsed.reason];
   else if (emptyMessage) error = emptyMessage;
   else value = 0;
 
+  showError(input, error);
+  return value;
+}
+
+/** Reads a plain number, such as days or weeks, that must be within a range. */
+export function readNumber(
+  input: HTMLInputElement,
+  { min, max, message }: { min: number; max: number; message: string },
+): number | null {
+  const text = input.value.trim();
+  const value = /^\d{1,3}(\.\d)?$/.test(text) ? Number(text) : NaN;
+  const valid = value >= min && value <= max;
+  showError(input, valid ? '' : message);
+  return valid ? value : null;
+}
+
+/** Shows an error above a field, or clears it if the message is blank. */
+export function showError(input: HTMLInputElement, error: string) {
   const errorElement = byId(`${input.id}-error`);
   errorElement.textContent = error;
   errorElement.hidden = error === '';
   if (error) input.setAttribute('aria-invalid', 'true');
   else input.removeAttribute('aria-invalid');
-  return value;
+}
+
+/**
+ * Shows the VAT and Making Tax Digital notes that apply at this yearly income,
+ * and returns them for the PDF.
+ */
+export function showIncomeRules(income: number): PdfBlock[] {
+  const year = getTaxYear();
+  const rules = [
+    { id: 'rule-vat', applies: income > year.vatRegistrationThreshold },
+    { id: 'rule-mtd', applies: income > year.makingTaxDigital.incomeThreshold },
+  ];
+  const shown: PdfBlock[] = [];
+  for (const { id, applies } of rules) {
+    const element = byId(id);
+    element.hidden = !applies;
+    if (!applies) continue;
+    const words = (selector: string) =>
+      (element.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    shown.push({ type: 'heading', text: words('h3') }, { type: 'text', text: words('p') });
+  }
+  return shown;
 }
 
 interface CalculatorOptions {

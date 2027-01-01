@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import IncomeRules from '../components/IncomeRules.astro';
 import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
@@ -159,6 +160,8 @@ const rows = [
         <p><a href={sources.cis.url}>CIS for subcontractors, on GOV.UK</a></p>
       </div>
 
+      <IncomeRules />
+
       <p class="result__status" id="result-status" role="status"></p>
     </section>
   </div>
@@ -176,6 +179,18 @@ const rows = [
       If any of these apply to you, your real bill will be different.
       <a href="/how-we-calculate/#not-covered">See everything that is not covered</a>.
     </p>
+  </section>
+
+  <section class="tools" aria-labelledby="tools-heading">
+    <h2 id="tools-heading">More free tools</h2>
+    <ul>
+      <li><a href="/cis-calculator/">CIS calculator</a> shows if you may get a refund or still owe</li>
+      <li>
+        <a href="/day-rate-calculator/">Day rate calculator</a> shows what to charge for the income you
+        want
+      </li>
+      <li><a href="/tax-dates/">Tax dates</a> lists the deadlines, with reminders for your calendar</li>
+    </ul>
   </section>
 
   <section class="faq" aria-labelledby="faq-heading">
@@ -201,7 +216,8 @@ const rows = [
       Tax for {year.label} is due by {deadline}. You may also need to make payments on account by 31
       January and 31 July. You usually don't have to if your last bill was less than
       {formatPounds(year.paymentsOnAccountMinimumBill)}, or if more than 80% of your tax was already
-      taken outside Self Assessment. <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>.
+      taken outside Self Assessment. <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>, or
+      <a href="/tax-dates/">add the dates to your calendar</a>.
     </p>
 
     <h3>My expenses are less than {formatPounds(year.tradingAllowance)}. Is there anything I can claim?</h3>

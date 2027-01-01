@@ -3,7 +3,14 @@ import { getTaxYear } from '../config/tax-years';
 import { formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, perPeriod, type Period } from '../lib/tax';
 import type { PdfBlock } from '../lib/pdf';
-import { byId, readField, setText, setUpCalculator, setUpPdfDownload } from './form';
+import {
+  byId,
+  readField,
+  setText,
+  setUpCalculator,
+  setUpPdfDownload,
+  showIncomeRules,
+} from './form';
 
 const year = getTaxYear();
 const income = byId<HTMLInputElement>('income');
@@ -95,6 +102,7 @@ function update(): string | null {
       text: "With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a payment on account: half as much again towards the next year. Another half is due by 31 July.",
     },
     { type: 'text', text: firstBill, bold: true },
+    ...showIncomeRules(incomeValue),
     { type: 'heading', text: 'What this estimate leaves out' },
     {
       type: 'text',

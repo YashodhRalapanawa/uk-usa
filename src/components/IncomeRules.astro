@@ -1,0 +1,29 @@
+---
+// Notes about VAT and Making Tax Digital. showIncomeRules() in scripts/form.ts
+// shows each one only when the visitor's income is over its limit.
+import { getTaxYear } from '../config/tax-years';
+import { formatDate, formatPounds } from '../lib/money';
+
+const year = getTaxYear();
+const { sources, makingTaxDigital, vatRegistrationThreshold } = year;
+---
+
+<div id="rule-vat" class="warning" hidden>
+  <h3>You may need to register for VAT</h3>
+  <p>
+    You must register if your taxable turnover goes over {formatPounds(vatRegistrationThreshold)} in any
+    12 months. That is your income before expenses, and this income is above it.
+  </p>
+  <p><a href={sources.vat.url}>When to register for VAT, on GOV.UK</a></p>
+</div>
+
+<div id="rule-mtd" class="warning" hidden>
+  <h3>You may need Making Tax Digital</h3>
+  <p>
+    If your self-employed and property income before expenses is over
+    {formatPounds(makingTaxDigital.incomeThreshold)} in {year.label}, you must use Making Tax Digital for
+    Income Tax from {formatDate(makingTaxDigital.startDate)}, unless you're exempt. You would keep digital
+    records and send HMRC updates every 3 months. Higher incomes in earlier years start sooner.
+  </p>
+  <p><a href={sources.makingTaxDigital.url}>Check when you need to start, on GOV.UK</a></p>
+</div>

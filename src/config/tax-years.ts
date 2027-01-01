@@ -59,6 +59,18 @@ export interface TaxYear {
   paymentsOnAccountMinimumBill: number;
   /** Nor when more than this share of the tax was already taken, e.g. by CIS. */
   paymentsOnAccountMaximumPaidPercent: number;
+  /** VAT registration is needed when 12 months' turnover goes over this. */
+  vatRegistrationThreshold: number;
+  /**
+   * Making Tax Digital for Income Tax. Self-employed and property income over
+   * incomeThreshold in THIS tax year means using it from startDate.
+   */
+  makingTaxDigital: {
+    incomeThreshold: number;
+    startDate: string;
+    /** The same test for earlier tax years, oldest first. */
+    earlierYears: { label: string; incomeThreshold: number; startDate: string }[];
+  };
   cis: {
     registeredPercent: number;
     unregisteredPercent: number;
@@ -77,7 +89,10 @@ export interface TaxYear {
     | 'cisClaimBack'
     | 'tradingAllowance'
     | 'expenses'
-    | 'statePensionAge',
+    | 'statePensionAge'
+    | 'vat'
+    | 'makingTaxDigital'
+    | 'deadlines',
     Source
   >;
 }
@@ -89,7 +104,7 @@ export const TAX_YEARS = {
     endDate: '2027-04-05',
     paymentDeadline: '2028-01-31',
     secondPaymentOnAccountDeadline: '2028-07-31',
-    lastChecked: '2026-12-31',
+    lastChecked: '2027-01-01',
     personalAllowance: 12_570,
     personalAllowanceIncomeLimit: 100_000,
     incomeTaxBands: {
@@ -120,6 +135,15 @@ export const TAX_YEARS = {
     tradingAllowance: 1_000,
     paymentsOnAccountMinimumBill: 1_000,
     paymentsOnAccountMaximumPaidPercent: 80,
+    vatRegistrationThreshold: 90_000,
+    makingTaxDigital: {
+      incomeThreshold: 20_000,
+      startDate: '2028-04-06',
+      earlierYears: [
+        { label: '2024/25', incomeThreshold: 50_000, startDate: '2026-04-06' },
+        { label: '2025/26', incomeThreshold: 30_000, startDate: '2027-04-06' },
+      ],
+    },
     cis: {
       registeredPercent: 20,
       unregisteredPercent: 30,
@@ -180,6 +204,18 @@ export const TAX_YEARS = {
       statePensionAge: {
         title: 'National Insurance and tax after State Pension age',
         url: 'https://www.gov.uk/tax-national-insurance-after-state-pension-age',
+      },
+      vat: {
+        title: 'Register for VAT: when to register',
+        url: 'https://www.gov.uk/register-for-vat',
+      },
+      makingTaxDigital: {
+        title: 'Find out if and when you need to use Making Tax Digital for Income Tax',
+        url: 'https://www.gov.uk/guidance/check-if-youre-eligible-for-making-tax-digital-for-income-tax',
+      },
+      deadlines: {
+        title: 'Self Assessment tax returns: deadlines',
+        url: 'https://www.gov.uk/self-assessment-tax-returns/deadlines',
       },
     },
   },
