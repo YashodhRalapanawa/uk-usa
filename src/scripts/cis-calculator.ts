@@ -91,11 +91,12 @@ function update(): string | null {
   setText('first-bill-detail', firstBill.detail);
 
   summary = [
-    { type: 'figure', label: `${label} for ${year.label}`, amount },
-    { type: 'heading', text: 'What you entered' },
     {
-      type: 'table',
-      rows: [
+      type: 'summary',
+      label: `${label} for ${year.label}`,
+      amount,
+      note: `The tax on your profit is ${formatMoney(result.total)}, and ${formatMoney(result.deducted)} has already been taken through CIS.`,
+      entered: [
         ['Yearly income before CIS', formatMoney(incomeValue)],
         ['Yearly allowable expenses', formatMoney(expensesValue)],
         ['Total CIS deducted', formatMoney(deductedValue)],
@@ -113,30 +114,32 @@ function update(): string | null {
         ['CIS already taken', formatMoney(result.deducted)],
         [label, amount],
       ],
-      boldRows: [3, 5],
+      totalRow: 3,
+      highlightRow: 5,
     },
   ];
   if (looksTooHigh) {
     summary.splice(1, 0, {
-      type: 'text',
-      text: (byId('out-check').textContent ?? '').trim(),
-      bold: true,
+      type: 'note',
+      title: 'Check your figures',
+      text: `These deductions are more than ${year.cis.unregisteredPercent}% of your income, which is the highest CIS rate.`,
+      strong: true,
     });
   }
   if (outcome === 'owed') {
-    summary.push(
-      { type: 'heading', text: firstBill.heading },
-      { type: 'text', text: firstBill.figure, bold: true },
-      { type: 'text', text: firstBill.detail },
-    );
+    summary.push({
+      type: 'note',
+      title: firstBill.heading,
+      key: firstBill.figure,
+      text: firstBill.detail,
+      strong: isHigher,
+    });
   } else if (outcome === 'refund') {
-    summary.push(
-      { type: 'heading', text: 'How to get your money back' },
-      {
-        type: 'text',
-        text: `Send a Self Assessment tax return after the tax year ends on ${formatDate(year.endDate)}, and include your CIS deductions. HMRC works out the final amount and pays back anything you're due. This PDF is not a claim.`,
-      },
-    );
+    summary.push({
+      type: 'note',
+      title: 'How to get your money back',
+      text: `Send a Self Assessment tax return after the tax year ends on ${formatDate(year.endDate)}, and include your CIS deductions. HMRC works out the final amount and pays back anything you're due. This PDF is not a claim.`,
+    });
   }
   summary.push(
     ...showIncomeRules(incomeValue),

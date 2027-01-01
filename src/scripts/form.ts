@@ -83,7 +83,7 @@ export function showIncomeRules(income: number): PdfBlock[] {
     if (!applies) continue;
     const words = (selector: string) =>
       (element.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    shown.push({ type: 'heading', text: words('h3') }, { type: 'text', text: words('p') });
+    shown.push({ type: 'note', title: words('h3'), text: words('p') });
   }
   return shown;
 }
@@ -155,10 +155,12 @@ export function setUpPdfDownload(getSummary: () => PdfSummary | null) {
     if (!summary) return;
     const today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date());
     const pdf = createPdf({
+      brand: SITE.name,
       title: summary.title,
-      subtitle: `Made on ${today} at ${SITE.url}`,
+      details: [`Tax year ${getTaxYear().label}`, `Made on ${today}`],
       blocks: summary.blocks,
       footer: `${SITE.name} gives estimates only, not tax advice. It is independent and is not connected to HMRC or GOV.UK. Check your figures before you rely on them.`,
+      link: SITE.url,
     });
     const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
     const link = document.createElement('a');

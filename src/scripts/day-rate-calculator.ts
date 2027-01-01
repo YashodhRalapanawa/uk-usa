@@ -127,12 +127,12 @@ function update(): string | null {
   setText('out-set-aside', setAside);
 
   summary = [
-    { type: 'figure', label: `${label} for ${year.label}`, amount: main },
-    { type: 'text', text: detail },
-    { type: 'heading', text: 'What you entered' },
     {
-      type: 'table',
-      rows: [
+      type: 'summary',
+      label: `${label} for ${year.label}`,
+      amount: main,
+      note: detail,
+      entered: [
         isCharge
           ? ['What you want to keep each month', formatMoney(amount)]
           : ['Your day rate', formatMoney(amount)],
@@ -142,26 +142,31 @@ function update(): string | null {
         ['Where you live', scotland.checked ? 'Scotland' : 'England, Wales or Northern Ireland'],
       ],
     },
-    { type: 'heading', text: `How it adds up for ${year.label}` },
     {
-      type: 'table',
-      rows: [
-        [`Income from ${daysText}`, formatMoney(result.income)],
-        ['Business costs', formatMoney(costsValue)],
-        ['Income Tax', formatMoney(tax.incomeTax)],
-        ['National Insurance', formatMoney(tax.nationalInsurance)],
-        [isLoss ? 'You are short by' : 'You keep', formatMoney(Math.abs(tax.keep))],
+      type: 'tablePair',
+      tables: [
+        {
+          heading: `How it adds up for ${year.label}`,
+          rows: [
+            [`Income from ${daysText}`, formatMoney(result.income)],
+            ['Business costs', formatMoney(costsValue)],
+            ['Income Tax', formatMoney(tax.incomeTax)],
+            ['National Insurance', formatMoney(tax.nationalInsurance)],
+            [isLoss ? 'You are short by' : 'You keep', formatMoney(Math.abs(tax.keep))],
+          ],
+          highlightRow: 4,
+        },
+        {
+          heading: 'If you charged more or less',
+          header: ['Day rate', 'You keep each month'],
+          rows: comparison.map((option) => [option.rate, option.keep]),
+          highlightRow: comparison.findIndex((option) => option.isCurrent),
+        },
       ],
-      boldRows: [4],
     },
-    { type: 'heading', text: 'If you charged more or less' },
-    {
-      type: 'table',
-      header: ['Day rate', 'You keep each month'],
-      rows: comparison.map((option) => [option.rate, option.keep]),
-      boldRows: [comparison.findIndex((option) => option.isCurrent)],
-    },
-    ...(tax.total === 0 ? [] : ([{ type: 'text', text: setAside, bold: true }] satisfies PdfBlock[])),
+    ...(tax.total === 0
+      ? []
+      : ([{ type: 'note', title: 'Keep the tax separate', text: setAside }] satisfies PdfBlock[])),
     ...showIncomeRules(result.income),
   ];
 

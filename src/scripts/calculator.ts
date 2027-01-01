@@ -84,24 +84,34 @@ function update(): string | null {
   ];
   if (!isLoss) rows.push(tableRow('keep', 'You keep'));
   summary = [
-    { type: 'figure', label: `Set aside each month for ${year.label}`, amount: formatMoney(result.monthly) },
-    { type: 'heading', text: 'What you entered' },
     {
-      type: 'table',
-      rows: [
+      type: 'summary',
+      label: `Set aside each month for ${year.label}`,
+      amount: formatMoney(result.monthly),
+      note: result.total === 0 ? (note.textContent ?? '') : pageText('tape-text'),
+      entered: [
         ['Yearly income', formatMoney(incomeValue)],
         ['Yearly allowable expenses', formatMoney(expensesValue)],
         ['Where you live', scotland.checked ? 'Scotland' : 'England, Wales or Northern Ireland'],
       ],
     },
     { type: 'heading', text: `What you keep in ${year.label}` },
-    { type: 'table', header: ['', 'Year', 'Month', 'Week'], rows, boldRows: [3, 4] },
-    { type: 'heading', text: 'Your first bill can be much higher' },
     {
-      type: 'text',
-      text: "With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a payment on account: half as much again towards the next year. Another half is due by 31 July.",
+      type: 'table',
+      header: ['', 'Year', 'Month', 'Week'],
+      rows,
+      totalRow: 3,
+      highlightRow: isLoss ? undefined : 4,
     },
-    { type: 'text', text: firstBill, bold: true },
+    result.possibleFirstBill === null
+      ? { type: 'note', title: 'Payments on account', text: firstBill }
+      : {
+          type: 'note',
+          title: 'Your first bill can be much higher',
+          key: firstBill,
+          text: "With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a payment on account: half as much again towards the next year. Another half is due by 31 July.",
+          strong: true,
+        },
     ...showIncomeRules(incomeValue),
     { type: 'heading', text: 'What this estimate leaves out' },
     {

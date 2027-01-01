@@ -1,14 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { createPdf, textWidth, wrapText, type PdfBlock } from '../src/lib/pdf';
 
-const make = (blocks: PdfBlock[], title = 'TaxTin estimate') =>
-  Buffer.from(createPdf({ title, subtitle: 'Made today', blocks, footer: 'Estimate only' })).toString(
-    'latin1',
+const make = (blocks: PdfBlock[], footer = 'Estimate only') =>
+  Buffer.from(
+    createPdf({
+      brand: 'TaxTin',
+      title: 'Your estimate',
+      details: ['Tax year 2026/27', 'Made today'],
+      blocks,
+      footer,
+      link: 'https://example.test',
+    }),
+  ).toString('latin1');
+/** Everything written on each page: the text, where it starts and its size. */
+const readPages = (file: string) =>
+  [...file.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(([, content]) =>
+    [...content!.matchAll(/\/F(\d) ([\d.]+) Tf ([\d.-]+) ([\d.-]+) Td \((.*)\) Tj/g)].map((m) => ({
+      font: m[1] === '2' ? ('bold' as const) : ('regular' as const),
+      size: Number(m[2]),
+      x: Number(m[3]),
+      y: Number(m[4]),
+      text: m[5]!.replace(/\\(.)/g, '$1'),
+    })),
   );
 
 describe('createPdf', () => {
   it('points to every object correctly', () => {
-    const file = make([{ type: 'figure', label: 'You may still owe', amount: '£2,091.80' }]);
+    const file = make([{ type: 'heading', text: 'You may still owe £2,091.80' }]);
     expect(file.startsWith('%PDF-1.4\n')).toBe(true);
     expect(file.endsWith('%%EOF\n')).toBe(true);
 
@@ -32,21 +50,67 @@ describe('createPdf', () => {
     expect(make([{ type: 'text', text: 'a (b) \\ c' }])).toContain('(a \\(b\\) \\\\ c)');
   });
 
-  it('never splits the footer over two pages', () => {
-    const footer = 'word '.repeat(40).trim(); // wraps to more than one line
-    for (let count = 30; count < 45; count++) {
-      const rows = Array.from({ length: count }, (_, i) => [`Row ${i}`, '1']);
-      const file = Buffer.from(
-        createPdf({ title: 'T', subtitle: 'S', blocks: [{ type: 'table', rows }], footer }),
-      ).toString('latin1');
-      const pagesWithFooter = file.split('endstream').filter((page) => page.includes('(word word'));
-      expect(pagesWithFooter).toHaveLength(1);
+  it('puts the footer and page number on every page', () => {
+    const rows = Array.from({ length: 80 }, (_, i) => [`Row ${i}`, '£1.00']);
+    const pages = readPages(make([{ type: 'table', rows }]));
+    expect(pages.length).toBeGreaterThan(1);
+    pages.forEach((page, index) => {
+      const text = page.map((item) => item.text);
+      expect(text).toContain('Estimate only');
+      expect(text).toContain(`Page ${index + 1} of ${pages.length}`);
+    });
+    // No row is lost or repeated.
+    const written = pages.flat().filter((item) => item.text.startsWith('Row '));
+    expect(written.map((item) => item.text)).toEqual(rows.map(([label]) => label));
+  });
+
+  it('keeps everything inside the margins and clear of the footer', () => {
+    const big = '£1,000,000,000.00';
+    const long = 'HMRC usually asks for a payment on account as well as the bill itself. '.repeat(4);
+    const table = { rows: [['Income from 230 days', big], ['You keep', big]], highlightRow: 1 };
+    for (let notes = 0; notes < 8; notes++) {
+      const pages = readPages(
+        make([
+          { type: 'summary', label: long, amount: big, note: long, entered: [['Where you live', 'England, Wales or Northern Ireland']] },
+          { type: 'heading', text: 'What you keep' },
+          { type: 'table', header: ['', 'Year', 'Month', 'Week'], rows: [['National Insurance', big, big, big]], totalRow: 0 },
+          { type: 'tablePair', tables: [{ heading: 'How it adds up', ...table }, { heading: 'If you charged more', ...table }] },
+          ...Array.from({ length: notes }, () => ({ type: 'note' as const, title: 'Your first bill', key: long, text: long, strong: true })),
+          { type: 'text', text: long },
+        ], 'Small print'),
+      );
+      for (const page of pages) {
+        const footerTop = page.find((item) => item.text === 'Small print')!.y;
+        for (const { text, x, y, size, font } of page) {
+          expect(x).toBeGreaterThanOrEqual(48);
+          expect(x + textWidth(text, size, font)).toBeLessThanOrEqual(547.02);
+          expect(y).toBeLessThan(842 - 48);
+          const isFooter = y <= footerTop;
+          if (!isFooter) expect(y).toBeGreaterThan(80);
+        }
+      }
     }
   });
 
-  it('adds pages when it runs out of room', () => {
-    const rows = Array.from({ length: 100 }, (_, i) => [`Row ${i}`, '£1.00']);
-    expect(make([{ type: 'table', rows }])).toContain('/Count 3');
+  it('keeps a boxed note on one page', () => {
+    const text = 'word '.repeat(90).trim();
+    for (let count = 15; count < 35; count++) {
+      const rows = Array.from({ length: count }, (_, i) => [`Row ${i}`, '1']);
+      const pages = readPages(make([{ type: 'table', rows }, { type: 'note', title: 'Note title', text }]));
+      const withNote = pages.filter((page) => page.some((item) => /^(Note title|word)/.test(item.text)));
+      expect(withNote).toHaveLength(1);
+    }
+  });
+
+  it('never leaves a heading alone at the end of a page', () => {
+    for (let count = 15; count < 35; count++) {
+      const rows = Array.from({ length: count }, (_, i) => [`Row ${i}`, '1']);
+      const pages = readPages(
+        make([{ type: 'table', rows }, { type: 'heading', text: 'Title' }, { type: 'text', text: 'Body' }]),
+      );
+      const page = pages.find((items) => items.some((item) => item.text === 'Title'))!;
+      expect(page.map((item) => item.text)).toContain('Body');
+    }
   });
 
   it('refuses characters it cannot show', () => {
