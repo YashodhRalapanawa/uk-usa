@@ -22,7 +22,8 @@ npm run build    # static site in dist/
    gives the site.
 2. Read the privacy policy and terms, and make sure they are true for you. The
    privacy policy promises to delete emails within 12 months.
-3. Check the rates in `src/config/tax-years.ts` against GOV.UK.
+3. Check the rates in `src/config/tax-years.ts` and the deadlines in
+   `src/config/tax-dates.ts` against GOV.UK.
 
 ## Deploy to Cloudflare Pages
 
@@ -36,7 +37,8 @@ stays correct.
 
 ## Add a new tax year
 
-Follow the steps at the top of `src/config/tax-years.ts`.
+Follow the steps at the top of `src/config/tax-years.ts`. Move the deadlines in
+`src/config/tax-dates.ts` on each year, after 31 January.
 
 ## Fonts
 

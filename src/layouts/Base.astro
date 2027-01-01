@@ -19,8 +19,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const nav = [
   { href: '/', label: 'Tax calculator' },
   { href: '/cis-calculator/', label: 'CIS calculator' },
+  { href: '/day-rate-calculator/', label: 'Day rate calculator' },
+  { href: '/tax-dates/', label: 'Tax dates' },
+];
+const footerNav = [
   { href: '/how-we-calculate/', label: 'How we calculate' },
   { href: '/about/', label: 'About and contact' },
+  { href: '/privacy/', label: 'Privacy policy' },
+  { href: '/terms/', label: 'Terms and disclaimer' },
 ];
 ---
 
@@ -73,8 +79,15 @@ const nav = [
           HMRC or GOV.UK.
         </p>
         <ul>
-          <li><a href="/privacy/">Privacy policy</a></li>
-          <li><a href="/terms/">Terms and disclaimer</a></li>
+          {
+            footerNav.map(({ href, label }) => (
+              <li>
+                <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))
+          }
         </ul>
       </div>
     </footer>

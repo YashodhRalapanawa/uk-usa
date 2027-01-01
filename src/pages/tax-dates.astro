@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+import { QUARTERLY_DATES, QUARTERLY_UPDATES, TAX_DATES } from '../config/tax-dates';
+import { getTaxYear } from '../config/tax-years';
+import { formatDate, formatPounds } from '../lib/money';
+
+const year = getTaxYear();
+const { sources, makingTaxDigital } = year;
+---
+
+<Base
+  title="Self Assessment tax dates 2027, with calendar reminders"
+  description={`The Self Assessment deadlines self-employed tradespeople need in 2027, from ${SITE.name}. Add them to your phone calendar with free reminders.`}
+  prose
+>
+  <h1>Tax dates for the self-employed</h1>
+  <p>Missing a deadline can mean a penalty or interest, so put these in your calendar now.</p>
+
+  <p id="next-date" class="next-date" hidden>
+    <span id="next-date-label"></span>
+    <strong id="next-date-title"></strong>
+    <span id="next-date-when"></span>
+  </p>
+
+  <p><a class="button" href="/tax-dates.ics" download="taxtin-tax-dates.ics">Add dates to my calendar</a></p>
+  <p>
+    This downloads a file that works with most calendar apps, including Apple, Google and Outlook. Each
+    date has a reminder 2 weeks before and 2 days before.
+  </p>
+
+  <h2 id="dates">Dates for everyone</h2>
+  <ul class="dates">
+    {
+      TAX_DATES.map(({ date, title, detail, source }) => (
+        <li data-date={date}>
+          <time datetime={date}>{formatDate(date)}</time>
+          <h3>{title}</h3>
+          <p>
+            {detail} <a href={source} aria-label={`Check on GOV.UK: ${title}`}>Check on GOV.UK</a>
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+  <p>
+    GOV.UK lists the exact dates for the current tax return. The later ones follow the same yearly
+    pattern, so check them again nearer the time.
+  </p>
+
+  <h2>If you use Making Tax Digital</h2>
+  <p>
+    Making Tax Digital for Income Tax means keeping digital records and sending HMRC totals every 3
+    months. You still send a tax return. When you start depends on your self-employed and property income
+    before expenses:
+  </p>
+  <ul>
+    {
+      [...makingTaxDigital.earlierYears, { label: year.label, ...makingTaxDigital }].map(
+        ({ label, incomeThreshold, startDate }) => (
+          <li>
+            over {formatPounds(incomeThreshold)} in {label}: from {formatDate(startDate)}
+          </li>
+        ),
+      )
+    }
+  </ul>
+  <p>
+    Some people are exempt. <a href={sources.makingTaxDigital.url}>Check if and when you need it, on GOV.UK</a>.
+  </p>
+  <h3>Quarterly update deadlines in 2027</h3>
+  <ul>
+    {QUARTERLY_DATES.map(({ date }) => <li><time datetime={date}>{formatDate(date)}</time></li>)}
+  </ul>
+  <p>
+    <a href="/quarterly-updates.ics" download="taxtin-quarterly-updates.ics">Add the quarterly dates to my calendar</a>,
+    or <a href={QUARTERLY_UPDATES}>read about quarterly updates on GOV.UK</a>.
+  </p>
+
+  <h2>Work out what to put away</h2>
+  <p>
+    Use the <a href="/">tax calculator</a> to see how much to save each month, or the
+    <a href="/cis-calculator/">CIS calculator</a> if contractors take money from your pay.
+  </p>
+</Base>
+
+<script src="../scripts/tax-dates.ts"></script>
