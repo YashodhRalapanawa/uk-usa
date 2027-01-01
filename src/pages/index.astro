@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
+import TaxYearNote from '../components/TaxYearNote.astro';
 import IncomeRules from '../components/IncomeRules.astro';
+import { LATE_PENALTIES } from '../config/late-penalties';
 import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
@@ -37,6 +39,8 @@ const rows = [
       see what to put away each month.
     </p>
   </div>
+
+  <TaxYearNote comparesTax />
 
   <div class="calculator">
     <form id="calculator" class="inputs" novalidate autocomplete="off">
@@ -188,6 +192,10 @@ const rows = [
       <li>
         <a href="/day-rate-calculator/">Day rate calculator</a> shows what to charge for the income you
         want
+      </li>
+      <li>
+        <a href="/late-penalty-calculator/">Late penalty calculator</a> shows what a late {LATE_PENALTIES.label}
+        return or payment may cost
       </li>
       <li><a href="/tax-dates/">Tax dates</a> lists the deadlines, with reminders for your calendar</li>
     </ul>

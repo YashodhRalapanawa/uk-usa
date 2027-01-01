@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import TaxYearNote from '../components/TaxYearNote.astro';
 import IncomeRules from '../components/IncomeRules.astro';
 import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
@@ -26,6 +27,8 @@ const example = findDayRate(
       off, or see what your rate really leaves you with.
     </p>
   </div>
+
+  <TaxYearNote />
 
   <div class="calculator">
     <form id="calculator" class="inputs" novalidate autocomplete="off">

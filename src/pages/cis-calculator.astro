@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import TaxYearNote from '../components/TaxYearNote.astro';
 import IncomeRules from '../components/IncomeRules.astro';
 import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
@@ -27,6 +28,8 @@ const refund = calculateCis(
       for {year.label}, and see whether you may get money back or still owe.
     </p>
   </div>
+
+  <TaxYearNote comparesTax />
 
   <div class="calculator">
     <form id="calculator" class="inputs" novalidate autocomplete="off">

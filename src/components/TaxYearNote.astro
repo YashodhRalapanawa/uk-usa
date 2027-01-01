@@ -1,0 +1,38 @@
+---
+// Says which tax year a calculator uses, because the return people are sending
+// is usually for the year before.
+import { LATE_PENALTIES } from '../config/late-penalties';
+import { getTaxYear } from '../config/tax-years';
+import { formatDate } from '../lib/money';
+
+interface Props {
+  /** Whether the figures can stand in for the earlier year outside Scotland. */
+  comparesTax?: boolean;
+}
+const { comparesTax = false } = Astro.props;
+const year = getTaxYear();
+---
+
+<div class="year-note">
+  <p>
+    <strong>This calculator is for {year.label}</strong>, {formatDate(year.startDate)} to
+    {formatDate(year.endDate)}. It is not for the tax return due
+    {formatDate(LATE_PENALTIES.deadline)}, which covers {LATE_PENALTIES.label}.
+  </p>
+  {
+    comparesTax && (
+      <details>
+        <summary>Can I use it for {LATE_PENALTIES.label}?</summary>
+        <p>
+          For a rough figure, yes, if you live in England, Wales or Northern Ireland. The Income Tax and
+          Class 4 National Insurance rates are the same for both years, so your
+          {` ${LATE_PENALTIES.label} `}figures give the same tax. Ignore the dates and {year.label} labels
+          in the result.
+        </p>
+        <p>
+          In Scotland, no. The tax bands were different in {LATE_PENALTIES.label}.
+        </p>
+      </details>
+    )
+  }
+</div>
