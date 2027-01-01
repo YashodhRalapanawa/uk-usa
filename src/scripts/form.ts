@@ -108,7 +108,7 @@ export function setUpCalculator({ form, yearLabel, update }: CalculatorOptions) 
     byId('result-empty').hidden = summary !== null;
     byId('result-figures').hidden = summary === null;
     if (summary === null) {
-      setText('result-empty', `Check the amounts you entered to see your ${yearLabel} estimate.`);
+      setText('result-empty', `Check your answers to see your ${yearLabel} estimate.`);
     }
     return summary;
   };
@@ -145,6 +145,8 @@ export function setUpCalculator({ form, yearLabel, update }: CalculatorOptions) 
 interface PdfSummary {
   title: string;
   fileName: string;
+  /** The tax year, if it isn't the one the site uses. */
+  yearLabel?: string;
   blocks: PdfBlock[];
 }
 
@@ -157,7 +159,7 @@ export function setUpPdfDownload(getSummary: () => PdfSummary | null) {
     const pdf = createPdf({
       brand: SITE.name,
       title: summary.title,
-      details: [`Tax year ${getTaxYear().label}`, `Made on ${today}`],
+      details: [`Tax year ${summary.yearLabel ?? getTaxYear().label}`, `Made on ${today}`],
       blocks: summary.blocks,
       footer: `${SITE.name} gives estimates only, not tax advice. It is independent and is not connected to HMRC or GOV.UK. Check your figures before you rely on them.`,
       link: SITE.url,

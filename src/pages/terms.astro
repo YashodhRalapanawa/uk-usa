@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE } from '../config/site';
+import { LATE_PENALTIES } from '../config/late-penalties';
 import { getTaxYear } from '../config/tax-years';
 import { formatDate } from '../lib/money';
 
@@ -13,13 +14,13 @@ const year = getTaxYear();
   prose
 >
   <h1>Terms and disclaimer</h1>
-  <p>Last updated {formatDate(SITE.policiesUpdated)}.</p>
+  <p>Last updated {formatDate(SITE.termsUpdated)}.</p>
 
   <h2>Estimates only, not tax advice</h2>
   <p>
-    The calculators give a rough estimate for the {year.label} tax year from the figures you enter. It
-    is not tax, financial or legal advice, and it is not a bill from HMRC. Your real bill may be higher
-    or lower.
+    The calculators give a rough estimate for the {year.label} tax year from the figures you enter,
+    except the late penalty calculator, which is for {LATE_PENALTIES.label}. An estimate is not tax,
+    financial or legal advice, and it is not a bill from HMRC. Your real bill may be higher or lower.
   </p>
   <p>
     The estimates leave out several things, and the main calculator does not include CIS deductions or

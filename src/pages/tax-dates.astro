@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { LATE_PENALTIES } from '../config/late-penalties';
 import { SITE } from '../config/site';
 import { QUARTERLY_DATES, QUARTERLY_UPDATES, TAX_DATES } from '../config/tax-dates';
 import { getTaxYear } from '../config/tax-years';
@@ -46,6 +47,11 @@ const { sources, makingTaxDigital } = year;
   <p>
     GOV.UK lists the exact dates for the current tax return. The later ones follow the same yearly
     pattern, so check them again nearer the time.
+  </p>
+
+  <p>
+    Already missed the {formatDate(LATE_PENALTIES.deadline)} deadline? See
+    <a href="/late-penalty-calculator/">what being late may cost</a>.
   </p>
 
   <h2>If you use Making Tax Digital</h2>

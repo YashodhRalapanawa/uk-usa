@@ -15,6 +15,7 @@ export const SITE = {
   url: 'https://taxtin.pages.dev',
   /** Date shown on the privacy and terms pages. */
   policiesUpdated: '2026-12-31',
+  termsUpdated: '2027-01-01',
   /**
    * Set to true when Cloudflare Web Analytics is switched on in the Cloudflare
    * dashboard. It only changes the wording of the privacy policy.

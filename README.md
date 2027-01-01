@@ -24,6 +24,8 @@ npm run build    # static site in dist/
    privacy policy promises to delete emails within 12 months.
 3. Check the rates in `src/config/tax-years.ts` and the deadlines in
    `src/config/tax-dates.ts` against GOV.UK.
+4. Check the interest rate in `src/config/late-penalties.ts`. It changes when
+   the Bank of England changes its base rate.
 
 ## Deploy to Cloudflare Pages
 
@@ -39,6 +41,9 @@ stays correct.
 
 Follow the steps at the top of `src/config/tax-years.ts`. Move the deadlines in
 `src/config/tax-dates.ts` on each year, after 31 January.
+
+Don't just copy `src/config/late-penalties.ts` for a later return. Some people
+follow new penalty rules for 2026/27, and everyone does from 2027/28.
 
 ## Fonts
 

@@ -1,0 +1,263 @@
+---
+import Base from '../layouts/Base.astro';
+import { LATE_PENALTIES } from '../config/late-penalties';
+import { SITE } from '../config/site';
+import { calculateLatePenalties, penaltyDates } from '../lib/late-penalties';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import { addDays } from '../lib/dates';
+
+const { label, startDate, endDate, deadline, paperDeadline, lateReturn, latePayment, sources } =
+  LATE_PENALTIES;
+const dates = penaltyDates(LATE_PENALTIES);
+const due = formatDate(deadline);
+const rate = LATE_PENALTIES.interestRates.at(-1)!;
+const dailyMaximum = lateReturn.dailyPenalty * lateReturn.dailyMaximumDays;
+const example = calculateLatePenalties(
+  { sentOn: dates.returnLate, taxOnReturn: 0 },
+  { paidOn: dates.payment[0]!, unpaid: 3_000 },
+  LATE_PENALTIES,
+);
+const further = `${lateReturn.furtherPercent}% of the tax, or ${formatPounds(lateReturn.furtherMinimum)} if that is more`;
+---
+
+<Base
+  title={`Late tax return penalty calculator ${label}`}
+  description={`Missed the ${due} Self Assessment deadline? Use this free ${SITE.name} calculator to estimate penalties and interest on a late ${label} return or payment.`}
+>
+  <div class="intro">
+    <h1>What will a late tax return cost me?</h1>
+    <p>
+      Estimate the penalties and interest if you send your {label} tax return late, pay late, or both.
+    </p>
+  </div>
+
+  <div class="year-note">
+    <p>
+      <strong>This calculator is for {label}</strong>, {formatDate(startDate)} to {formatDate(endDate)}:
+      the online Self Assessment return and tax due by {due}.
+    </p>
+    <p>
+      It covers self-employed people and others who send a personal return. That includes people who had
+      to start Making Tax Digital in April 2026, because the old penalties still apply to their {label}
+      return.
+    </p>
+    <p>Don't use it if:</p>
+    <ul>
+      <li>HMRC confirmed the new penalties already apply to you as a Making Tax Digital volunteer</li>
+      <li>HMRC gave you a different deadline, for example because you registered late</li>
+      <li>you sent a paper return, which was due by {formatDate(paperDeadline)}</li>
+      <li>it's for a partnership, trust or company return</li>
+    </ul>
+  </div>
+
+  <div class="calculator">
+    <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <fieldset class="choices">
+        <legend>Did you send your {label} return by {due}?</legend>
+        <label><input type="radio" name="sent" value="yes" /> Yes</label>
+        <label><input type="radio" name="sent" value="no" checked /> No</label>
+      </fieldset>
+
+      <div id="return-fields">
+        <div class="field">
+          <label for="sent-on">Date you sent it, or plan to send it</label>
+          <p class="error" id="sent-on-error" hidden></p>
+          <input
+            id="sent-on"
+            class="date-input"
+            type="date"
+            min={dates.returnLate}
+            aria-describedby="sent-on-error"
+          />
+        </div>
+        <div class="field">
+          <label for="tax-on-return">Tax on your {label} return</label>
+          <p class="hint" id="tax-on-return-hint">
+            The full amount after any CIS or PAYE already taken. Don't take off payments on account. A
+            best guess is fine, or enter 0 if there is none.
+          </p>
+          <p class="error" id="tax-on-return-error" hidden></p>
+          <div class="money">
+            <span aria-hidden="true">£</span>
+            <input
+              id="tax-on-return"
+              type="text"
+              inputmode="decimal"
+              aria-describedby="tax-on-return-hint tax-on-return-error"
+            />
+          </div>
+        </div>
+      </div>
+
+      <fieldset class="choices">
+        <legend>Did you pay all your {label} tax by {due}?</legend>
+        <label><input type="radio" name="paid" value="yes" /> Yes</label>
+        <label><input type="radio" name="paid" value="no" checked /> No</label>
+      </fieldset>
+
+      <div id="payment-fields">
+        <div class="field">
+          <label for="unpaid">{label} tax you had not paid by then</label>
+          <p class="hint" id="unpaid-hint">
+            Take off anything you had already paid, including payments on account for {label}.
+          </p>
+          <p class="error" id="unpaid-error" hidden></p>
+          <div class="money">
+            <span aria-hidden="true">£</span>
+            <input id="unpaid" type="text" inputmode="decimal" aria-describedby="unpaid-hint unpaid-error" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="paid-on">Date you paid it, or plan to pay it</label>
+          <p class="error" id="paid-on-error" hidden></p>
+          <input
+            id="paid-on"
+            class="date-input"
+            type="date"
+            min={dates.returnLate}
+            aria-describedby="paid-on-error"
+          />
+        </div>
+      </div>
+
+      <button type="submit">Work out the cost</button>
+      <noscript>
+        <p class="error">
+          The calculator needs JavaScript, which is switched off in your browser. The penalties are listed
+          further down this page.
+        </p>
+      </noscript>
+      <p class="hint">Your figures stay in your browser. We never see or save them.</p>
+    </form>
+
+    <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
+      <h2 id="result-heading">Your {label} late costs</h2>
+      <p id="result-empty" class="result__empty">Fill in your dates and amounts to see the cost.</p>
+
+      <div id="result-figures" hidden>
+        <p class="monthly">
+          <span class="monthly__label">Penalties and interest for {label}</span>
+          <strong id="out-extra" class="monthly__amount"></strong>
+        </p>
+        <p id="out-detail" class="result__detail"></p>
+
+        <dl id="out-rows" class="breakdown"></dl>
+        <button type="button" id="download-pdf" class="button-secondary">Download PDF</button>
+
+        <div id="next-steps" class="warning warning--strong">
+          <h3>Act soon to keep this down</h3>
+          <p id="next-return" hidden></p>
+          <p id="next-payment" hidden></p>
+        </div>
+      </div>
+
+      <div class="warning">
+        <h3>Can't pay it all now?</h3>
+        <p>
+          Send the return anyway, because that stops the late return penalties growing. Then ask HMRC
+          about a payment plan. If it's agreed before a late payment penalty is due, HMRC doesn't normally
+          charge that penalty while you keep to the plan. Interest still builds up.
+        </p>
+        <p><a href={sources.cannotPay.url}>If you can't pay on time, on GOV.UK</a></p>
+      </div>
+
+      <p class="result__status" id="result-status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="not-included" aria-labelledby="not-included-heading">
+    <h2 id="not-included-heading">What this estimate leaves out</h2>
+    <ul>
+      <li>Interest on a late payment on account, including the first one for 2026/27</li>
+      <li>Interest on the penalties themselves, if you pay those late</li>
+      <li>Penalties for registering late, or for holding back information on purpose</li>
+      <li>Payments you make in several parts. It assumes you pay everything on one day.</li>
+      <li>Changes to the interest rate after {formatDate(LATE_PENALTIES.lastChecked)}</li>
+    </ul>
+    <p>
+      HMRC sends a notice with the real amount. You can compare this estimate with
+      <a href={sources.estimator.url}>HMRC's own estimator on GOV.UK</a>.
+    </p>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">How the {label} penalties work</h2>
+
+    <h3>What are the penalties for a late return?</h3>
+    <ul>
+      <li>From {formatDate(dates.returnLate)}: {formatPounds(lateReturn.fixedPenalty)}, even if you have no tax to pay</li>
+      <li>
+        From {formatDate(dates.dailyFrom)}: {formatPounds(lateReturn.dailyPenalty)} a day for up to
+        {` ${lateReturn.dailyMaximumDays}`} days, so up to {formatPounds(dailyMaximum)}
+      </li>
+      {dates.returnFurther.map((date) => <li>From {formatDate(date)}: {further}</li>)}
+    </ul>
+    <p>
+      These add up. <a href={sources.penalties.url}>Read the penalties on GOV.UK</a> or
+      <a href={sources.returnDates.url}>see the dates in HMRC's manual</a>.
+    </p>
+
+    <h3>What are the penalties for paying late?</h3>
+    <ul>
+      {
+        dates.payment.map((date) => (
+          <li>
+            Still unpaid after {formatDate(addDays(date, -1))}: {latePayment.percent}% of the unpaid tax
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      HMRC also charges interest on unpaid tax. The rate has been {rate.percent}% a year since
+      {` ${formatDate(rate.from)}`} and can change.
+      <a href={sources.paymentDates.url}>See the payment dates in HMRC's manual</a> and
+      <a href={sources.interest.url}>the interest rates on GOV.UK</a>.
+    </p>
+
+    <h3>What if I owe {formatPounds(3_000)} and pay on {formatDate(dates.payment[0]!)}?</h3>
+    <p>
+      If you also sent your return one day late, about {formatMoney(example.extra)} extra:
+      {` ${formatPounds(lateReturn.fixedPenalty)}`} for the return,
+      {` ${formatMoney(example.penalties - lateReturn.fixedPenalty)}`} for paying late and
+      {` ${formatMoney(example.interest)}`} interest. Paying one day sooner would avoid the
+      {` ${formatMoney(example.penalties - lateReturn.fixedPenalty)}`}.
+    </p>
+
+    <h3 id="making-tax-digital">Are Making Tax Digital penalties different?</h3>
+    <p>
+      Yes, but not for most people's {label} returns. If you had to start using Making Tax Digital for
+      Income Tax on 6 April 2026, the new penalties start with your 2026/27 return, due 31 January 2028.
+      From the 2027/28 tax year they apply to everyone who sends a personal tax return.
+    </p>
+    <p>For 2026/27, the new penalties are:</p>
+    <ul>
+      <li>
+        <strong>Late return:</strong> one penalty point instead of £100. You pay £200 when you reach 4
+        points, and £200 for each deadline you miss after that.
+      </li>
+      <li>
+        <strong>Late quarterly updates:</strong> no points in your first tax year. After that, one point
+        for each deadline you miss.
+      </li>
+      <li>
+        <strong>Late payment:</strong> nothing if you pay within 30 days, in your first year. After 30
+        days it's 3% of the tax owed at day 15, plus 3% of the tax owed at day 30, plus 10% a year on
+        what is left.
+      </li>
+    </ul>
+    <p>
+      Interest works the same way as before. Volunteers have their own rules, and some already have
+      the new penalties for {label}. Read <a href={sources.makingTaxDigital.url}>the Making Tax Digital penalties</a>
+      or <a href={sources.volunteers.url}>the rules for volunteers</a> on GOV.UK.
+    </p>
+
+    <h3>Can I appeal?</h3>
+    <p>
+      Yes, if you had a reasonable excuse, such as a serious illness or a fire. Not getting a reminder, or
+      finding the online system hard to use, doesn't count. Send the return as soon as you can either way.
+      <a href={sources.reasonableExcuse.url}>What counts as a reasonable excuse, on GOV.UK</a>.
+    </p>
+  </section>
+</Base>
+
+<script src="../scripts/late-penalty-calculator.ts"></script>

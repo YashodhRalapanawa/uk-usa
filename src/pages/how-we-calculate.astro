@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
+import { LATE_PENALTIES } from '../config/late-penalties';
 import { SITE } from '../config/site';
 import { getTaxYear, type Region } from '../config/tax-years';
+import { addDays } from '../lib/dates';
 import { formatDate, formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, personalAllowanceFor } from '../lib/tax';
 
@@ -134,6 +136,16 @@ const examples = [
     work in a 52-week year, takes off your business costs, and works out tax in the same way. When you
     ask what to charge, it finds the lowest whole-pound day rate that leaves at least the amount you
     want each month.
+  </p>
+
+  <h2>Late penalties</h2>
+  <p>
+    The <a href="/late-penalty-calculator/">late penalty calculator</a> is for the
+    {` ${LATE_PENALTIES.label} `}return, due {formatDate(LATE_PENALTIES.deadline)}. It uses the dates in
+    HMRC's own manuals. Interest is {LATE_PENALTIES.interestRates.at(-1)!.percent}% a year, for each day
+    from {formatDate(addDays(LATE_PENALTIES.deadline, 1))} to the day before you pay. That is how
+    <a href={LATE_PENALTIES.sources.estimator.url}>GOV.UK's estimator</a> counts it, and our results
+    matched it on {formatDate(LATE_PENALTIES.lastChecked)}.
   </p>
 
   <h2>Worked examples for {year.label}</h2>
