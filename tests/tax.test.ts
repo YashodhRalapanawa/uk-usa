@@ -91,6 +91,7 @@ describe('whole results', () => {
       incomeTax: 3_486,
       nationalInsurance: 1_045.8,
       total: 4_531.8,
+      keep: 25_468.2,
       monthly: 377.65,
       possibleFirstBill: 6_797.7,
     });
@@ -120,6 +121,7 @@ describe('whole results', () => {
       incomeTax: 0,
       nationalInsurance: 0,
       total: 0,
+      keep: -3_000,
       monthly: 0,
       possibleFirstBill: null,
     });

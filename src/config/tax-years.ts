@@ -55,6 +55,8 @@ export interface TaxYear {
   tradingAllowance: number;
   /** Payments on account are not needed when the last bill was below this. */
   paymentsOnAccountMinimumBill: number;
+  /** Nor when more than this share of the tax was already taken, e.g. by CIS. */
+  paymentsOnAccountMaximumPaidPercent: number;
   cis: {
     registeredPercent: number;
     unregisteredPercent: number;
@@ -66,7 +68,10 @@ export interface TaxYear {
     | 'nationalInsurance'
     | 'nationalInsuranceBands'
     | 'paymentsOnAccount'
+    | 'paymentsOnAccountRules'
     | 'cis'
+    | 'cisGetPaid'
+    | 'cisClaimBack'
     | 'tradingAllowance'
     | 'expenses'
     | 'statePensionAge',
@@ -110,6 +115,7 @@ export const TAX_YEARS = {
     },
     tradingAllowance: 1_000,
     paymentsOnAccountMinimumBill: 1_000,
+    paymentsOnAccountMaximumPaidPercent: 80,
     cis: {
       registeredPercent: 20,
       unregisteredPercent: 30,
@@ -139,9 +145,21 @@ export const TAX_YEARS = {
         title: 'Understand your Self Assessment tax bill: payments on account',
         url: 'https://www.gov.uk/understand-self-assessment-bill/payments-on-account',
       },
+      paymentsOnAccountRules: {
+        title: 'HMRC manual: how payments on account are worked out',
+        url: 'https://www.gov.uk/hmrc-internal-manuals/self-assessment-legal-framework/salf303',
+      },
       cis: {
         title: 'What you must do as a CIS subcontractor',
         url: 'https://www.gov.uk/what-you-must-do-as-a-cis-subcontractor',
+      },
+      cisGetPaid: {
+        title: 'CIS subcontractors: get paid',
+        url: 'https://www.gov.uk/what-you-must-do-as-a-cis-subcontractor/get-paid',
+      },
+      cisClaimBack: {
+        title: 'CIS subcontractors: pay tax and claim back deductions',
+        url: 'https://www.gov.uk/what-you-must-do-as-a-cis-subcontractor/pay-tax-and-claim-back-deductions',
       },
       tradingAllowance: {
         title: 'Tax-free allowances on property and trading income',

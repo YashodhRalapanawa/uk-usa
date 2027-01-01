@@ -16,6 +16,8 @@ export interface TaxResult {
   incomeTax: number;
   nationalInsurance: number;
   total: number;
+  /** Profit left after tax. Negative when there was a loss. */
+  keep: number;
   /** Total divided by 12, rounded up to the next penny. */
   monthly: number;
   /**
@@ -81,9 +83,61 @@ export function calculateTax(input: TaxInput, year: TaxYear): TaxResult {
     incomeTax: toPounds(incomeTaxPence),
     nationalInsurance: toPounds(nationalInsurancePence),
     total: toPounds(totalPence),
+    keep: toPounds(profitPence - totalPence),
     monthly: toPounds(Math.ceil(totalPence / 12)),
     possibleFirstBill: needsPaymentsOnAccount
       ? toPounds(totalPence + Math.round(totalPence / 2))
       : null,
   };
+}
+
+export interface CisResult extends TaxResult {
+  /** CIS deductions already taken by contractors. */
+  deducted: number;
+  /** Above zero is still owed, below zero may be refunded. */
+  balance: number;
+  /**
+   * The balance plus a first payment on account of half as much again. null
+   * when payments on account are not needed.
+   */
+  possibleFirstBillAfterCis: number | null;
+}
+
+/** Compares a year's tax with the CIS deductions already taken from pay. */
+export function calculateCis(input: TaxInput & { deducted: number }, year: TaxYear): CisResult {
+  const { deducted } = input;
+  if (!Number.isFinite(deducted) || deducted < 0) {
+    throw new RangeError('CIS deductions must be zero or more');
+  }
+
+  const tax = calculateTax(input, year);
+  const totalPence = toPence(tax.total);
+  const deductedPence = toPence(deducted);
+  const balancePence = totalPence - deductedPence;
+
+  const needsPaymentsOnAccount =
+    balancePence >= toPence(year.paymentsOnAccountMinimumBill) &&
+    deductedPence * 100 <= totalPence * year.paymentsOnAccountMaximumPaidPercent;
+
+  return {
+    ...tax,
+    deducted: toPounds(deductedPence),
+    balance: toPounds(balancePence),
+    possibleFirstBillAfterCis: needsPaymentsOnAccount
+      ? toPounds(balancePence + Math.round(balancePence / 2))
+      : null,
+  };
+}
+
+/** What a contractor takes from CIS pay, leaving out materials and VAT. */
+export function estimateCisDeduction(pay: number, ratePercent: number): number {
+  return toPounds(Math.round((toPence(pay) * ratePercent) / 100));
+}
+
+export type Period = 'year' | 'month' | 'week';
+
+/** Splits a yearly amount, to the nearest penny. */
+export function perPeriod(yearly: number, period: Period): number {
+  const parts = { year: 1, month: 12, week: 52 }[period];
+  return toPounds(Math.round(toPence(yearly) / parts));
 }
