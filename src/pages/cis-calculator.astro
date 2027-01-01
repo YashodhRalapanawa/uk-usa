@@ -1,0 +1,234 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+import { getTaxYear } from '../config/tax-years';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import { calculateCis } from '../lib/tax';
+
+const year = getTaxYear();
+const { sources, cis } = year;
+const deadline = formatDate(year.paymentDeadline);
+const taxYearEnds = formatDate(year.endDate);
+
+const refund = calculateCis(
+  { income: 36_000, expenses: 6_000, deducted: 6_400, region: 'restOfUk' },
+  year,
+);
+---
+
+<Base
+  title={`CIS tax calculator ${year.label}: refund or bill?`}
+  description={`Free ${year.label} CIS calculator from ${SITE.name}. See if you may get a tax refund or still owe HMRC after Construction Industry Scheme deductions.`}
+>
+  <div class="intro">
+    <h1>Will I get a CIS refund?</h1>
+    <p>
+      For self-employed subcontractors. Compare the CIS contractors took from your pay with your tax
+      for {year.label}, and see whether you may get money back or still owe.
+    </p>
+  </div>
+
+  <div class="calculator">
+    <form id="calculator" class="inputs" novalidate autocomplete="off">
+      <p>
+        Use figures for the whole tax year, {formatDate(year.startDate)} to {taxYearEnds}. If it isn't
+        over yet, enter your best guess for the full year in every box.
+      </p>
+      <div class="field">
+        <label for="income">Yearly income before CIS</label>
+        <p class="hint" id="income-hint">
+          Your pay from all your self-employed work, before any CIS was taken off.
+        </p>
+        <p class="error" id="income-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="income" type="text" inputmode="decimal" aria-describedby="income-hint income-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="expenses">Yearly allowable expenses</label>
+        <p class="hint" id="expenses-hint">
+          Include materials you paid for, fuel, tools and insurance. Leave blank if none.
+          <a href={sources.expenses.url}>What counts, on GOV.UK</a>
+        </p>
+        <p class="error" id="expenses-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="expenses" type="text" inputmode="decimal" aria-describedby="expenses-hint expenses-error" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="deducted">Total CIS deducted this year</label>
+        <p class="hint" id="deducted-hint">
+          Add up the deductions on the statements your contractors gave you.
+        </p>
+        <p class="error" id="deducted-error" hidden></p>
+        <div class="money">
+          <span aria-hidden="true">£</span>
+          <input id="deducted" type="text" inputmode="decimal" aria-describedby="deducted-hint deducted-error" />
+        </div>
+
+        <details class="estimate">
+          <summary>Help me estimate it</summary>
+          <div class="estimate__body">
+            <div class="field">
+              <label for="cis-pay">CIS pay without materials</label>
+              <p class="hint" id="cis-pay-hint">
+                What you charged contractors, leaving out VAT, materials you paid for and plant you hired
+                for the job.
+              </p>
+              <p class="error" id="cis-pay-error" hidden></p>
+              <div class="money">
+                <span aria-hidden="true">£</span>
+                <input id="cis-pay" type="text" inputmode="decimal" aria-describedby="cis-pay-hint cis-pay-error" />
+              </div>
+            </div>
+            <fieldset class="choices">
+              <legend>How much do contractors take?</legend>
+              <label>
+                <input type="radio" name="cis-rate" value={cis.registeredPercent} checked />
+                {cis.registeredPercent}%, I'm registered for CIS
+              </label>
+              <label>
+                <input type="radio" name="cis-rate" value={cis.unregisteredPercent} />
+                {cis.unregisteredPercent}%, I'm not registered
+              </label>
+            </fieldset>
+            <button type="button" id="use-estimate" class="button-secondary">Use this estimate</button>
+            <p class="hint" id="estimate-status" role="status"></p>
+          </div>
+        </details>
+      </div>
+
+      <div class="check">
+        <input id="scotland" type="checkbox" />
+        <label for="scotland">I live in Scotland</label>
+      </div>
+
+      <button type="submit">Check my CIS</button>
+      <noscript>
+        <p class="error">
+          The calculator needs JavaScript, which is switched off in your browser. You can still work it
+          out by hand with the rates on the <a href="/how-we-calculate/">How we calculate</a> page.
+        </p>
+      </noscript>
+      <p class="hint">Your figures stay in your browser. We never see or save them.</p>
+    </form>
+
+    <section id="result" class="result" aria-labelledby="result-heading" tabindex="-1">
+      <h2 id="result-heading">Your {year.label} CIS estimate</h2>
+      <p id="result-empty" class="result__empty">
+        Fill in your figures to see if you may get a refund.
+      </p>
+
+      <div id="result-figures" hidden>
+        <p class="monthly">
+          <span id="out-balance-label" class="monthly__label"></span>
+          <strong id="out-balance" class="monthly__amount"></strong>
+        </p>
+        <p id="out-check" class="result__check" hidden>
+          Check your figures. These deductions are more than {cis.unregisteredPercent}% of your income,
+          which is the highest CIS rate.
+        </p>
+
+        <dl class="breakdown">
+          <div>
+            <dt><span id="out-profit-label">Profit</span> for {year.label}</dt>
+            <dd id="out-profit"></dd>
+          </div>
+          <div>
+            <dt>Income Tax for {year.label}</dt>
+            <dd id="out-income-tax"></dd>
+          </div>
+          <div>
+            <dt>National Insurance for {year.label}</dt>
+            <dd id="out-ni"></dd>
+          </div>
+          <div class="breakdown__total">
+            <dt>Total tax for {year.label}</dt>
+            <dd id="out-total"></dd>
+          </div>
+          <div>
+            <dt>CIS already taken for {year.label}</dt>
+            <dd id="out-deducted"></dd>
+          </div>
+        </dl>
+
+        <div id="next-refund" class="warning" hidden>
+          <h3>How to get your money back</h3>
+          <p>
+            Send a Self Assessment tax return after the tax year ends on {taxYearEnds}, and include your
+            CIS deductions. HMRC works out the final amount and pays back anything you're due.
+          </p>
+          <p><a href={sources.cisClaimBack.url}>Claim back deductions, on GOV.UK</a></p>
+        </div>
+
+        <div id="next-owed" class="warning" hidden>
+          <h3>Put this money aside</h3>
+          <p>You need to pay what you owe for {year.label} by {deadline}.</p>
+          <p id="first-bill" class="warning__figure"></p>
+          <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
+        </div>
+      </div>
+
+      <div class="warning">
+        <h3>This is an estimate, not a claim</h3>
+        <p>
+          It does not include PAYE wages, student loans, VAT or other income, and any of these can
+          change your refund or bill.
+          <a href="/how-we-calculate/#not-covered">See what is not covered</a>
+        </p>
+      </div>
+
+      <p class="result__status" id="result-status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Common questions about CIS</h2>
+
+    <h3>Is CIS an extra tax?</h3>
+    <p>
+      No. Under the Construction Industry Scheme, contractors take money from your pay and send it to
+      HMRC. It counts as an advance payment towards your own Income Tax and National Insurance.
+    </p>
+
+    <h3>How much do contractors take?</h3>
+    <p>
+      They take {cis.registeredPercent}% if you're registered for CIS and they can verify you, or
+      {cis.unregisteredPercent}% if not. If you have gross payment status, they take nothing and you pay
+      all your tax yourself. <a href={sources.cisGetPaid.url}>Read the GOV.UK rules</a>.
+    </p>
+
+    <h3>Should CIS be taken from materials?</h3>
+    <p>
+      No, not if you paid for them directly. Contractors should also leave out VAT, plant you hired for
+      the job, and equipment that is now unusable. Keep your receipts, because they may ask for proof.
+    </p>
+
+    <h3>Why might I get a refund?</h3>
+    <p>
+      CIS is taken before your expenses and tax-free Personal Allowance are counted, so it can come to
+      more than your real tax. For example, in England with {formatPounds(36_000)} income,
+      {formatPounds(6_000)} expenses and {formatPounds(refund.deducted)} CIS taken, your {year.label} tax
+      would be {formatMoney(refund.total)}. You may get back {formatMoney(-refund.balance)}.
+    </p>
+
+    <h3>I've lost a CIS statement. What can I do?</h3>
+    <p>
+      Ask the contractor for a replacement. If you can't get one, for example because they have closed
+      down, you can write to HMRC.
+      <a href={sources.cisGetPaid.url}>GOV.UK explains what to include</a>.
+    </p>
+
+    <h3>Does this work for a limited company?</h3>
+    <p>
+      No. This calculator is for sole traders. Limited companies claim CIS deductions through payroll.
+      <a href={sources.cisClaimBack.url}>See how on GOV.UK</a>.
+    </p>
+  </section>
+</Base>
+
+<script src="../scripts/cis-calculator.ts"></script>

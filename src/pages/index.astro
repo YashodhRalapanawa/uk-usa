@@ -11,6 +11,18 @@ const example = calculateTax({ income: 38_000, expenses: 8_000, region: 'restOfU
 const scottishExample = calculateTax({ income: 38_000, expenses: 8_000, region: 'scotland' }, year);
 const deadline = formatDate(year.paymentDeadline);
 const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+const periods = [
+  { id: 'year', label: 'Year' },
+  { id: 'month', label: 'Month' },
+  { id: 'week', label: 'Week' },
+];
+const rows = [
+  { id: 'profit', label: 'Profit' },
+  { id: 'income-tax', label: 'Income Tax' },
+  { id: 'ni', label: 'National Insurance' },
+  { id: 'total', label: 'Total tax' },
+  { id: 'keep', label: 'You keep' },
+];
 ---
 
 <Base
@@ -90,24 +102,38 @@ const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
           <p id="tape-text"></p>
         </div>
 
-        <dl class="breakdown">
-          <div>
-            <dt><span id="out-profit-label">Profit</span> for {year.label}</dt>
-            <dd id="out-profit"></dd>
-          </div>
-          <div>
-            <dt>Income Tax for {year.label}</dt>
-            <dd id="out-income-tax"></dd>
-          </div>
-          <div>
-            <dt>National Insurance for {year.label}</dt>
-            <dd id="out-ni"></dd>
-          </div>
-          <div class="breakdown__total">
-            <dt>Total for {year.label}</dt>
-            <dd id="out-total"></dd>
-          </div>
-        </dl>
+        <fieldset class="periods">
+          <legend>Show amounts by</legend>
+          {
+            periods.map(({ id, label }) => (
+              <label>
+                <input type="radio" name="period" value={id} checked={id === 'year'} />
+                {label}
+              </label>
+            ))
+          }
+        </fieldset>
+        <table id="keep-table" class="keep" data-period="year">
+          <caption>What you keep in {year.label}</caption>
+          <thead>
+            <tr>
+              <td></td>
+              {periods.map(({ id, label }) => <th scope="col" data-period={id}>{label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              rows.map(({ id, label }) => (
+                <tr id={`row-${id}`}>
+                  <th scope="row" id={`out-${id}-label`}>{label}</th>
+                  {periods.map((period) => (
+                    <td id={`out-${id}-${period.id}`} data-period={period.id} />
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
       </div>
 
       <div class="warning">
@@ -128,6 +154,7 @@ const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
           Industry Scheme deductions ({cis.registeredPercent}%, or {cis.unregisteredPercent}% if
           you're not registered), so you may need to set aside less than it shows.
         </p>
+        <p><a href="/cis-calculator/">Use the CIS calculator</a></p>
         <p><a href={sources.cis.url}>CIS for subcontractors, on GOV.UK</a></p>
       </div>
 
@@ -142,7 +169,7 @@ const tapeMarks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
       <li>Student loan repayments</li>
       <li>VAT</li>
       <li>Payments on account</li>
-      <li>CIS deductions</li>
+      <li>CIS deductions, which have <a href="/cis-calculator/">their own calculator</a></li>
     </ul>
     <p>
       If any of these apply to you, your real bill will be different.
