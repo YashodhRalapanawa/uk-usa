@@ -118,9 +118,14 @@ const examples = [
   </p>
   <p>
     If you ask it to estimate your deductions, it takes {year.cis.registeredPercent}% or
-    {year.cis.unregisteredPercent}% of the CIS pay you enter. It suggests a payment on account only when
-    you still owe {formatPounds(year.paymentsOnAccountMinimumBill)} or more and deductions covered no
-    more than {year.paymentsOnAccountMaximumPaidPercent}% of your tax.
+    {year.cis.unregisteredPercent}% of the CIS pay you enter. 
+  </p>
+  <p>
+    It warns you about payments on account when you still owe
+    {formatPounds(year.paymentsOnAccountMinimumBill)} or more after CIS, unless CIS covered more than
+    {year.paymentsOnAccountMaximumPaidPercent}% of your Income Tax and National Insurance added together.
+    Each payment is half of what you still owe. This follows
+    <a href={sources.paymentsOnAccountWorksheet.url}>HMRC's own worksheet</a>.
   </p>
 
   <h2>Worked examples for {year.label}</h2>

@@ -7,7 +7,6 @@ import { calculateCis } from '../lib/tax';
 
 const year = getTaxYear();
 const { sources, cis } = year;
-const deadline = formatDate(year.paymentDeadline);
 const taxYearEnds = formatDate(year.endDate);
 
 const refund = calculateCis(
@@ -133,6 +132,13 @@ const refund = calculateCis(
           which is the highest CIS rate.
         </p>
 
+        <div id="next-owed" class="warning" hidden>
+          <h3 id="first-bill-heading"></h3>
+          <p id="first-bill-figure" class="warning__figure"></p>
+          <p id="first-bill-detail"></p>
+          <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
+        </div>
+
         <dl class="breakdown">
           <div>
             <dt><span id="out-profit-label">Profit</span> for {year.label}</dt>
@@ -155,6 +161,7 @@ const refund = calculateCis(
             <dd id="out-deducted"></dd>
           </div>
         </dl>
+        <button type="button" id="download-pdf" class="button-secondary">Download PDF</button>
 
         <div id="next-refund" class="warning" hidden>
           <h3>How to get your money back</h3>
@@ -163,13 +170,6 @@ const refund = calculateCis(
             CIS deductions. HMRC works out the final amount and pays back anything you're due.
           </p>
           <p><a href={sources.cisClaimBack.url}>Claim back deductions, on GOV.UK</a></p>
-        </div>
-
-        <div id="next-owed" class="warning" hidden>
-          <h3>Put this money aside</h3>
-          <p>You need to pay what you owe for {year.label} by {deadline}.</p>
-          <p id="first-bill" class="warning__figure"></p>
-          <p><a href={sources.paymentsOnAccount.url}>Payments on account, on GOV.UK</a></p>
         </div>
       </div>
 
@@ -214,6 +214,15 @@ const refund = calculateCis(
       more than your real tax. For example, in England with {formatPounds(36_000)} income,
       {formatPounds(6_000)} expenses and {formatPounds(refund.deducted)} CIS taken, your {year.label} tax
       would be {formatMoney(refund.total)}. You may get back {formatMoney(-refund.balance)}.
+    </p>
+
+    <h3>Will I have to make payments on account?</h3>
+    <p>
+      Maybe, if you still owe tax after CIS. They are advance payments towards your next bill, and can
+      make a first bill half as much again. You don't usually need them if you owe less than
+      {formatPounds(year.paymentsOnAccountMinimumBill)} after CIS, or if CIS covered more than
+      {year.paymentsOnAccountMaximumPaidPercent}% of your Income Tax and National Insurance.
+      <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>.
     </p>
 
     <h3>I've lost a CIS statement. What can I do?</h3>

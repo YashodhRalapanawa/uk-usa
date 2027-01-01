@@ -35,6 +35,8 @@ export interface TaxYear {
   endDate: string;
   /** Self Assessment payment deadline for this tax year. */
   paymentDeadline: string;
+  /** When the second payment on account towards the next year is due. */
+  secondPaymentOnAccountDeadline: string;
   /** The day the figures were last compared with GOV.UK. */
   lastChecked: string;
   personalAllowance: number;
@@ -69,6 +71,7 @@ export interface TaxYear {
     | 'nationalInsuranceBands'
     | 'paymentsOnAccount'
     | 'paymentsOnAccountRules'
+    | 'paymentsOnAccountWorksheet'
     | 'cis'
     | 'cisGetPaid'
     | 'cisClaimBack'
@@ -85,6 +88,7 @@ export const TAX_YEARS = {
     startDate: '2026-04-06',
     endDate: '2027-04-05',
     paymentDeadline: '2028-01-31',
+    secondPaymentOnAccountDeadline: '2028-07-31',
     lastChecked: '2026-12-31',
     personalAllowance: 12_570,
     personalAllowanceIncomeLimit: 100_000,
@@ -147,7 +151,11 @@ export const TAX_YEARS = {
       },
       paymentsOnAccountRules: {
         title: 'HMRC manual: how payments on account are worked out',
-        url: 'https://www.gov.uk/hmrc-internal-manuals/self-assessment-legal-framework/salf303',
+        url: 'https://www.gov.uk/hmrc-internal-manuals/self-assessment-manual/sam1010',
+      },
+      paymentsOnAccountWorksheet: {
+        title: 'HMRC tax calculation notes (SA110), with the payments on account worksheet',
+        url: 'https://www.gov.uk/government/publications/self-assessment-tax-calculation-summary-sa110',
       },
       cis: {
         title: 'What you must do as a CIS subcontractor',

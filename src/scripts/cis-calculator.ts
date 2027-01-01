@@ -1,7 +1,9 @@
+import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
-import { formatMoney } from '../lib/money';
-import { calculateCis, estimateCisDeduction } from '../lib/tax';
-import { byId, readField, setText, setUpCalculator } from './form';
+import { formatDate, formatMoney, formatPounds } from '../lib/money';
+import type { PdfBlock } from '../lib/pdf';
+import { calculateCis, estimateCisDeduction, type CisResult } from '../lib/tax';
+import { byId, readField, setText, setUpCalculator, setUpPdfDownload } from './form';
 
 const year = getTaxYear();
 const form = byId<HTMLFormElement>('calculator');
@@ -10,7 +12,35 @@ const expenses = byId<HTMLInputElement>('expenses');
 const deducted = byId<HTMLInputElement>('deducted');
 const scotland = byId<HTMLInputElement>('scotland');
 
+/** The result on the page, ready to save. null when there isn't one. */
+let summary: PdfBlock[] | null = null;
+
+/** What to tell someone who still owes money about payments on account. */
+function describeFirstBill({ balance, paymentsOnAccount }: CisResult) {
+  const firstDate = formatDate(year.paymentDeadline);
+  const secondDate = formatDate(year.secondPaymentOnAccountDeadline);
+  const minimum = formatPounds(year.paymentsOnAccountMinimumBill);
+
+  if (paymentsOnAccount.status === 'apply') {
+    const { firstBill, firstPayment, secondPayment } = paymentsOnAccount;
+    return {
+      heading: `Your first bill could be ${formatMoney(firstBill)}`,
+      figure: `${formatMoney(balance)} you owe + ${formatMoney(firstPayment)} payment on account = ${formatMoney(firstBill)} by ${firstDate}.`,
+      detail: `If you didn't make payments on account last year, HMRC usually asks for one with this bill. It goes towards your next year's tax. A second payment of ${formatMoney(secondPayment)} is due by ${secondDate}.`,
+    };
+  }
+  return {
+    heading: 'You may not need payments on account',
+    figure: `You need to pay the ${formatMoney(balance)} by ${firstDate}.`,
+    detail:
+      paymentsOnAccount.status === 'mostlyPaidByCis'
+        ? `HMRC doesn't usually ask for advance payments towards next year when more than ${year.paymentsOnAccountMaximumPaidPercent}% of your tax was already taken, and CIS covers more than that here.`
+        : `HMRC doesn't usually ask for advance payments towards next year when you owe less than ${minimum}.`,
+  };
+}
+
 function update(): string | null {
+  summary = null;
   const incomeValue = readField(income, 'Enter your yearly income, or 0 if you had none');
   const expensesValue = readField(expenses);
   const deductedValue = readField(deducted, 'Enter your CIS deductions, or 0 if you had none');
@@ -40,22 +70,86 @@ function update(): string | null {
   setText('out-deducted', formatMoney(result.deducted));
 
   // No contractor can take more than the higher rate, so this is usually a slip.
-  byId('out-check').hidden =
-    result.deducted <= estimateCisDeduction(incomeValue, year.cis.unregisteredPercent);
+  const looksTooHigh =
+    result.deducted > estimateCisDeduction(incomeValue, year.cis.unregisteredPercent);
+  byId('out-check').hidden = !looksTooHigh;
 
   byId('next-refund').hidden = outcome !== 'refund';
   byId('next-owed').hidden = outcome !== 'owed';
-  setText(
-    'first-bill',
-    result.possibleFirstBillAfterCis === null
-      ? "On these figures, you would not usually have to make payments on account."
-      : `HMRC usually asks for a payment on account too, so a first bill could be about ${formatMoney(result.possibleFirstBillAfterCis)}.`,
+  const firstBill = describeFirstBill(result);
+  const isHigher = result.paymentsOnAccount.status === 'apply';
+  byId('next-owed').classList.toggle('warning--strong', isHigher);
+  setText('first-bill-heading', firstBill.heading);
+  setText('first-bill-figure', firstBill.figure);
+  setText('first-bill-detail', firstBill.detail);
+
+  summary = [
+    { type: 'figure', label: `${label} for ${year.label}`, amount },
+    { type: 'heading', text: 'What you entered' },
+    {
+      type: 'table',
+      rows: [
+        ['Yearly income before CIS', formatMoney(incomeValue)],
+        ['Yearly allowable expenses', formatMoney(expensesValue)],
+        ['Total CIS deducted', formatMoney(deductedValue)],
+        ['Where you live', scotland.checked ? 'Scotland' : 'England, Wales or Northern Ireland'],
+      ],
+    },
+    { type: 'heading', text: `How it adds up for ${year.label}` },
+    {
+      type: 'table',
+      rows: [
+        [result.profit < 0 ? 'Loss' : 'Profit', formatMoney(Math.abs(result.profit))],
+        ['Income Tax', formatMoney(result.incomeTax)],
+        ['National Insurance', formatMoney(result.nationalInsurance)],
+        ['Total tax', formatMoney(result.total)],
+        ['CIS already taken', formatMoney(result.deducted)],
+        [label, amount],
+      ],
+      boldRows: [3, 5],
+    },
+  ];
+  if (looksTooHigh) {
+    summary.splice(1, 0, {
+      type: 'text',
+      text: (byId('out-check').textContent ?? '').trim(),
+      bold: true,
+    });
+  }
+  if (outcome === 'owed') {
+    summary.push(
+      { type: 'heading', text: firstBill.heading },
+      { type: 'text', text: firstBill.figure, bold: true },
+      { type: 'text', text: firstBill.detail },
+    );
+  } else if (outcome === 'refund') {
+    summary.push(
+      { type: 'heading', text: 'How to get your money back' },
+      {
+        type: 'text',
+        text: `Send a Self Assessment tax return after the tax year ends on ${formatDate(year.endDate)}, and include your CIS deductions. HMRC works out the final amount and pays back anything you're due. This PDF is not a claim.`,
+      },
+    );
+  }
+  summary.push(
+    { type: 'heading', text: 'What this estimate leaves out' },
+    { type: 'text', text: 'PAYE wages, student loans, VAT and other income.' },
   );
 
-  return outcome === 'even' ? `${label}.` : `${label} ${amount} for ${year.label}.`;
+  if (outcome === 'even') return `${label}.`;
+  const warning = outcome === 'owed' && isHigher ? ` ${firstBill.heading}.` : '';
+  return `${label} ${amount} for ${year.label}.${warning}`;
 }
 
 setUpCalculator({ form, yearLabel: year.label, update });
+setUpPdfDownload(
+  () =>
+    summary && {
+      title: `Your ${year.label} CIS estimate`,
+      fileName: `${SITE.name}-cis-estimate-${year.label.replace('/', '-')}.pdf`.toLowerCase(),
+      blocks: summary,
+    },
+);
 
 // "Help me estimate it" fills in the deductions field.
 const cisPay = byId<HTMLInputElement>('cis-pay');

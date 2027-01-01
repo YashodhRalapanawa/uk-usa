@@ -33,6 +33,9 @@ export interface TaxResult {
 const toPence = (pounds: number) => Math.round(pounds * 100);
 const toPounds = (pence: number) => pence / 100;
 
+// HMRC puts any odd penny on the second payment on account (manual SAM1010).
+const firstHalf = (pence: number) => Math.floor(pence / 2);
+
 /** Personal Allowance in pounds for a given income, never below zero. */
 export function personalAllowanceFor(income: number, year: TaxYear): number {
   const excess = Math.max(0, income - year.personalAllowanceIncomeLimit);
@@ -86,21 +89,48 @@ export function calculateTax(input: TaxInput, year: TaxYear): TaxResult {
     keep: toPounds(profitPence - totalPence),
     monthly: toPounds(Math.ceil(totalPence / 12)),
     possibleFirstBill: needsPaymentsOnAccount
-      ? toPounds(totalPence + Math.round(totalPence / 2))
+      ? toPounds(totalPence + firstHalf(totalPence))
       : null,
   };
 }
+
+/** Whether payments on account apply after CIS, and why not if they don't. */
+export type PaymentsOnAccount =
+  | { status: 'apply'; firstPayment: number; secondPayment: number; firstBill: number }
+  | { status: 'nothingOwed' | 'belowMinimum' | 'mostlyPaidByCis' };
 
 export interface CisResult extends TaxResult {
   /** CIS deductions already taken by contractors. */
   deducted: number;
   /** Above zero is still owed, below zero may be refunded. */
   balance: number;
-  /**
-   * The balance plus a first payment on account of half as much again. null
-   * when payments on account are not needed.
-   */
-  possibleFirstBillAfterCis: number | null;
+  paymentsOnAccount: PaymentsOnAccount;
+}
+
+/**
+ * Follows boxes A356 to A359 of HMRC's SA110 worksheet: none are due if the tax
+ * left after deductions at source is under £1,000, or if more than 80% of Income
+ * Tax and Class 4 National Insurance together was deducted at source.
+ */
+function paymentsOnAccountFor(
+  totalPence: number,
+  deductedPence: number,
+  year: TaxYear,
+): PaymentsOnAccount {
+  const balancePence = totalPence - deductedPence;
+  if (balancePence <= 0) return { status: 'nothingOwed' };
+  if (deductedPence * 100 > totalPence * year.paymentsOnAccountMaximumPaidPercent) {
+    return { status: 'mostlyPaidByCis' };
+  }
+  if (balancePence < toPence(year.paymentsOnAccountMinimumBill)) return { status: 'belowMinimum' };
+
+  const first = firstHalf(balancePence);
+  return {
+    status: 'apply',
+    firstPayment: toPounds(first),
+    secondPayment: toPounds(balancePence - first),
+    firstBill: toPounds(balancePence + first),
+  };
 }
 
 /** Compares a year's tax with the CIS deductions already taken from pay. */
@@ -115,17 +145,11 @@ export function calculateCis(input: TaxInput & { deducted: number }, year: TaxYe
   const deductedPence = toPence(deducted);
   const balancePence = totalPence - deductedPence;
 
-  const needsPaymentsOnAccount =
-    balancePence >= toPence(year.paymentsOnAccountMinimumBill) &&
-    deductedPence * 100 <= totalPence * year.paymentsOnAccountMaximumPaidPercent;
-
   return {
     ...tax,
     deducted: toPounds(deductedPence),
     balance: toPounds(balancePence),
-    possibleFirstBillAfterCis: needsPaymentsOnAccount
-      ? toPounds(balancePence + Math.round(balancePence / 2))
-      : null,
+    paymentsOnAccount: paymentsOnAccountFor(totalPence, deductedPence, year),
   };
 }
 

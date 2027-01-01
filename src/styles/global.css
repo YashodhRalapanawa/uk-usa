@@ -479,6 +479,9 @@ button:hover,
 .button-secondary:hover {
   background: var(--page);
 }
+.result .button-secondary {
+  margin-top: 1rem;
+}
 .result__check {
   margin-block: 1rem;
   font-weight: 600;
@@ -491,6 +494,15 @@ button:hover,
   background: #fff;
   color: var(--ink);
   font-size: 1.0625rem;
+}
+.warning + .breakdown {
+  margin-top: 1rem;
+}
+.warning--strong {
+  border-left-color: var(--mark);
+}
+.warning--strong h3 {
+  font-size: 1.5rem;
 }
 .warning a {
   color: #0b5188;

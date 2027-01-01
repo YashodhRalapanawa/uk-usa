@@ -1,4 +1,6 @@
+import { SITE } from '../config/site';
 import { formatPounds, MAX_AMOUNT, parseMoney } from '../lib/money';
+import { createPdf, type PdfBlock } from '../lib/pdf';
 
 // Shared by the calculators. Everything runs in the visitor's browser. Nothing
 // they type is sent, saved or added to the page address.
@@ -92,5 +94,33 @@ export function setUpCalculator({ form, yearLabel, update }: CalculatorOptions) 
     announceTimer = window.setTimeout(() => {
       status.textContent = summary === null ? '' : `Updated: ${summary}`;
     }, 800);
+  });
+}
+
+interface PdfSummary {
+  title: string;
+  fileName: string;
+  blocks: PdfBlock[];
+}
+
+/** Makes the "Download PDF" button save the result currently on the page. */
+export function setUpPdfDownload(getSummary: () => PdfSummary | null) {
+  byId('download-pdf').addEventListener('click', () => {
+    const summary = getSummary();
+    if (!summary) return;
+    const today = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(new Date());
+    const pdf = createPdf({
+      title: summary.title,
+      subtitle: `Made on ${today} at ${SITE.url}`,
+      blocks: summary.blocks,
+      footer: `${SITE.name} gives estimates only, not tax advice. It is independent and is not connected to HMRC or GOV.UK. Check your figures before you rely on them.`,
+    });
+    const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = summary.fileName;
+    link.click();
+    // Give slower phones time to start saving the file.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   });
 }

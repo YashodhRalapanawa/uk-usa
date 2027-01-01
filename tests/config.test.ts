@@ -11,6 +11,7 @@ describe.each(Object.entries<TaxYear>(TAX_YEARS))('tax year %s', (id, year) => {
     expect(year.startDate).toBe(`${start}-04-06`);
     expect(year.endDate).toBe(`${start + 1}-04-05`);
     expect(year.paymentDeadline).toBe(`${start + 2}-01-31`);
+    expect(year.secondPaymentOnAccountDeadline).toBe(`${start + 2}-07-31`);
   });
 
   it.each(['restOfUk', 'scotland'] as const)('has bands in order for %s', (region) => {

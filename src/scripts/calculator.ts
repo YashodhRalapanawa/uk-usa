@@ -1,7 +1,9 @@
+import { SITE } from '../config/site';
 import { getTaxYear } from '../config/tax-years';
 import { formatMoney, formatPounds } from '../lib/money';
 import { calculateTax, perPeriod, type Period } from '../lib/tax';
-import { byId, readField, setText, setUpCalculator } from './form';
+import type { PdfBlock } from '../lib/pdf';
+import { byId, readField, setText, setUpCalculator, setUpPdfDownload } from './form';
 
 const year = getTaxYear();
 const income = byId<HTMLInputElement>('income');
@@ -9,7 +11,11 @@ const expenses = byId<HTMLInputElement>('expenses');
 const scotland = byId<HTMLInputElement>('scotland');
 const periods: Period[] = ['year', 'month', 'week'];
 
+/** The result on the page, ready to save. null when there isn't one. */
+let summary: PdfBlock[] | null = null;
+
 function update(): string | null {
+  summary = null;
   const incomeValue = readField(income, 'Enter your yearly income, or 0 if you had none');
   const expensesValue = readField(expenses);
   if (incomeValue === null || expensesValue === null) return null;
@@ -51,18 +57,64 @@ function update(): string | null {
   }
   note.hidden = result.total !== 0;
 
-  setText(
-    'first-bill',
+  const firstBill =
     result.possibleFirstBill === null
       ? `Payments on account are not needed when last year's bill was less than ${formatPounds(year.paymentsOnAccountMinimumBill)}, and this estimate is below that.`
-      : `On these figures, a first bill could be ${formatMoney(result.possibleFirstBill)} instead of ${formatMoney(result.total)}.`,
-  );
+      : `On these figures, a first bill could be ${formatMoney(result.possibleFirstBill)} instead of ${formatMoney(result.total)}.`;
+  setText('first-bill', firstBill);
   byId('first-bill').hidden = false;
+
+  const pageText = (id: string) => byId(id).textContent ?? '';
+  const tableRow = (id: string, label: string) => [
+    label,
+    ...periods.map((period) => pageText(`out-${id}-${period}`)),
+  ];
+  const rows = [
+    tableRow('profit', isLoss ? 'Loss' : 'Profit'),
+    tableRow('income-tax', 'Income Tax'),
+    tableRow('ni', 'National Insurance'),
+    tableRow('total', 'Total tax'),
+  ];
+  if (!isLoss) rows.push(tableRow('keep', 'You keep'));
+  summary = [
+    { type: 'figure', label: `Set aside each month for ${year.label}`, amount: formatMoney(result.monthly) },
+    { type: 'heading', text: 'What you entered' },
+    {
+      type: 'table',
+      rows: [
+        ['Yearly income', formatMoney(incomeValue)],
+        ['Yearly allowable expenses', formatMoney(expensesValue)],
+        ['Where you live', scotland.checked ? 'Scotland' : 'England, Wales or Northern Ireland'],
+      ],
+    },
+    { type: 'heading', text: `What you keep in ${year.label}` },
+    { type: 'table', header: ['', 'Year', 'Month', 'Week'], rows, boldRows: [3, 4] },
+    { type: 'heading', text: 'Your first bill can be much higher' },
+    {
+      type: 'text',
+      text: "With your first Self Assessment bill, HMRC usually asks for the full year's tax plus a payment on account: half as much again towards the next year. Another half is due by 31 July.",
+    },
+    { type: 'text', text: firstBill, bold: true },
+    { type: 'heading', text: 'What this estimate leaves out' },
+    {
+      type: 'text',
+      text: `PAYE wages, student loans, VAT, payments on account and CIS deductions. If contractors take CIS from your pay, use the CIS calculator at ${SITE.url}/cis-calculator/`,
+    },
+  ];
 
   return `set aside ${formatMoney(result.monthly)} a month for ${year.label}.`;
 }
 
 setUpCalculator({ form: byId<HTMLFormElement>('calculator'), yearLabel: year.label, update });
+
+setUpPdfDownload(
+  () =>
+    summary && {
+      title: `Your ${year.label} tax estimate`,
+      fileName: `${SITE.name}-tax-estimate-${year.label.replace('/', '-')}.pdf`.toLowerCase(),
+      blocks: summary,
+    },
+);
 
 // On small screens the table shows one of these at a time.
 const table = byId('keep-table');
