@@ -20,7 +20,7 @@ export interface PdfDocument {
 
 type Font = 'regular' | 'bold';
 
-const PAGE = { width: 595, height: 842, margin: 56 };
+const PAGE = { width: 595, height: 842, margin: 48 };
 const CONTENT_WIDTH = PAGE.width - PAGE.margin * 2;
 
 // Widths of characters 32 to 126, in thousandths of the font size, from Adobe's
@@ -78,12 +78,14 @@ export function createPdf({ title, subtitle, blocks, footer }: PdfDocument): Uin
   let y = PAGE.height - PAGE.margin;
 
   const draw = (operation: string) => pages.at(-1)!.push(operation);
-  /** Moves down, starting a new page if there is no room. */
+  /** Starts a new page if there is less room than this. */
+  const makeRoom = (height: number) => {
+    if (y - height >= PAGE.margin) return;
+    pages.push([]);
+    y = PAGE.height - PAGE.margin;
+  };
   const moveDown = (height: number) => {
-    if (y - height < PAGE.margin) {
-      pages.push([]);
-      y = PAGE.height - PAGE.margin;
-    }
+    makeRoom(height);
     y -= height;
   };
   const write = (text: string, x: number, size: number, font: Font) => {
@@ -91,7 +93,10 @@ export function createPdf({ title, subtitle, blocks, footer }: PdfDocument): Uin
     draw(`BT /${name} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${escapeText(text)}) Tj ET`);
   };
   const paragraph = (text: string, size: number, font: Font) => {
-    for (const line of wrapText(text, size, font, CONTENT_WIDTH)) {
+    const lines = wrapText(text, size, font, CONTENT_WIDTH);
+    // Short paragraphs stay on one page.
+    if (lines.length <= 6) makeRoom(lines.length * size * 1.4);
+    for (const line of lines) {
       moveDown(size * 1.4);
       write(line, PAGE.margin, size, font);
     }
@@ -114,6 +119,8 @@ export function createPdf({ title, subtitle, blocks, footer }: PdfDocument): Uin
   for (const block of blocks) {
     if (block.type === 'heading') {
       y -= 12;
+      // Room for what follows too, so a heading is never left alone.
+      makeRoom(60);
       paragraph(block.text, 13, 'bold');
       y -= 2;
     } else if (block.type === 'text') {
@@ -128,6 +135,7 @@ export function createPdf({ title, subtitle, blocks, footer }: PdfDocument): Uin
       block.rows.forEach((cells, index) =>
         row(cells, block.boldRows?.includes(index) ? 'bold' : 'regular'),
       );
+      y -= 4;
     }
   }
 

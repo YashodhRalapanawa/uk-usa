@@ -32,6 +32,18 @@ describe('createPdf', () => {
     expect(make([{ type: 'text', text: 'a (b) \\ c' }])).toContain('(a \\(b\\) \\\\ c)');
   });
 
+  it('never splits the footer over two pages', () => {
+    const footer = 'word '.repeat(40).trim(); // wraps to more than one line
+    for (let count = 30; count < 45; count++) {
+      const rows = Array.from({ length: count }, (_, i) => [`Row ${i}`, '1']);
+      const file = Buffer.from(
+        createPdf({ title: 'T', subtitle: 'S', blocks: [{ type: 'table', rows }], footer }),
+      ).toString('latin1');
+      const pagesWithFooter = file.split('endstream').filter((page) => page.includes('(word word'));
+      expect(pagesWithFooter).toHaveLength(1);
+    }
+  });
+
   it('adds pages when it runs out of room', () => {
     const rows = Array.from({ length: 100 }, (_, i) => [`Row ${i}`, '£1.00']);
     expect(make([{ type: 'table', rows }])).toContain('/Count 3');
