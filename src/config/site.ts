@@ -1,6 +1,5 @@
 /**
- * Details shown across the site. The web address is still a PLACEHOLDER and
- * must be set before the site is deployed.
+ * Details shown across the site.
  */
 export const SITE = {
   name: 'TaxTin',
@@ -10,10 +9,10 @@ export const SITE = {
   ownerCountry: 'Sri Lanka',
   email: 'orelix1111@gmail.com',
   /**
-   * PLACEHOLDER: set to the live address before deploying, without a slash at
-   * the end. The sitemap, robots.txt and canonical links all use it.
+   * The live address, without a slash at the end. The sitemap, robots.txt and
+   * canonical links all use it, so change it if the site moves.
    */
-  url: 'https://example.com',
+  url: 'https://taxtin.pages.dev',
   /** Date shown on the privacy and terms pages. */
   policiesUpdated: '2026-12-31',
   /**

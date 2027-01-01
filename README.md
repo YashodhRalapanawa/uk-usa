@@ -18,9 +18,8 @@ npm run build    # static site in dist/
 
 ## Before launch
 
-1. Set the live web address (`url`) in `src/config/site.ts`. It is still
-   `https://example.com`, so the sitemap, robots.txt and canonical links are
-   wrong until this is done.
+1. Check that `url` in `src/config/site.ts` matches the address Cloudflare
+   gives the site.
 2. Read the privacy policy and terms, and make sure they are true for you. The
    privacy policy promises to delete emails within 12 months.
 3. Check the rates in `src/config/tax-years.ts` against GOV.UK.
