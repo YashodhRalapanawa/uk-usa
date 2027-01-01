@@ -110,6 +110,19 @@ const examples = [
     National Insurance record.
   </p>
 
+  <h2>CIS deductions</h2>
+  <p>
+    The <a href="/cis-calculator/">CIS calculator</a> works out your tax in the same way, then takes off
+    the Construction Industry Scheme deductions you enter. If more was deducted than your tax comes to,
+    the difference is what you may get back.
+  </p>
+  <p>
+    If you ask it to estimate your deductions, it takes {year.cis.registeredPercent}% or
+    {year.cis.unregisteredPercent}% of the CIS pay you enter. It suggests a payment on account only when
+    you still owe {formatPounds(year.paymentsOnAccountMinimumBill)} or more and deductions covered no
+    more than {year.paymentsOnAccountMaximumPaidPercent}% of your tax.
+  </p>
+
   <h2>Worked examples for {year.label}</h2>
   <div class="table-scroll" tabindex="0" role="region" aria-label="Worked examples">
     <table>
@@ -152,8 +165,8 @@ const examples = [
       <a href={sources.paymentsOnAccount.url}>Read the GOV.UK rules</a>
     </li>
     <li>
-      <strong>CIS deductions.</strong> Money contractors have already taken counts towards your tax,
-      so you may owe less. <a href={sources.cis.url}>Read about CIS on GOV.UK</a>
+      <strong>CIS deductions.</strong> The main calculator leaves these out. Use the
+      <a href="/cis-calculator/">CIS calculator</a> to include them
     </li>
     <li>Wages from a PAYE job</li>
     <li>Student loan repayments</li>
